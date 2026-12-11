@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>하나님과의 경험 체험판</title>
+<meta name="claude:search" content="하나님과의 경험 앱의 체험판입니다. 마음과 몸, 운기를 슬라이더로 기록하고, 감정 태그 일기와 소망·우려 소원을 적고, 운의 분석 그래프를 볼 수 있습니다. 예시 데이터가 들어 있는 모바일 일기 앱 시연 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1B2236;--muted:#5B6275;--mist:#F3F5F9;--line:#E2E6EE;--gold:#E8A93B;--gold-d:#C98A1E;--ind:#2E3270;--em:#1F8A69;--slate:#4B5569;--vig:#E0663F;--tired:#7B8494;--num:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--mist);color:var(--ink);font-family:'Noto Sans KR',system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.banner{margin:0;padding:8px 16px;background:#FCE7B8;color:#6B4206;font-size:13px;text-align:center}
+header.top{padding:28px 24px 0;display:flex;flex-direction:column;gap:4px}
+header.top .date{margin:0;font-size:14px;color:var(--muted)}
+header.top h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.3px}
+header.top .sub{margin:4px 0 0;font-size:15px;line-height:1.6;color:var(--muted)}
+main{padding:20px 24px 24px;display:flex;flex-direction:column;gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:16px;font-weight:700}
+.center{align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:13px;line-height:1.55}
+.num{font-family:var(--num);font-weight:500}
+.orbwrap{padding:24px}
+.orb{width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .15s,box-shadow .15s}
+.orb span{font-family:var(--num);font-size:48px;font-weight:700}
+.word{margin:0;font-size:17px;font-weight:500;text-align:center}
+.slider{width:100%;display:flex;flex-direction:column;gap:4px}
+.ends{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500}
+.ends span{display:flex;align-items:center;gap:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:48px;background:transparent;margin:0;direction:rtl;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+input[type=range]::-moz-range-track{height:14px;border-radius:7px}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.r-mind::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--gold),#D3D8E2,var(--ind))}
+.r-mind::-moz-range-track{background:linear-gradient(90deg,var(--gold),#D3D8E2,var(--ind))}
+.r-body::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--vig),#D3D8E2,var(--tired))}
+.r-body::-moz-range-track{background:linear-gradient(90deg,var(--vig),#D3D8E2,var(--tired))}
+.r-luck::-webkit-slider-runnable-track{background:linear-gradient(90deg,#25A07A,#D3D8E2,var(--slate))}
+.r-luck::-moz-range-track{background:linear-gradient(90deg,#25A07A,#D3D8E2,var(--slate))}
+.r-ph,.r-pw{direction:ltr!important}
+.r-ph::-webkit-slider-runnable-track{background:linear-gradient(90deg,#E3E7EE,var(--gold))}
+.r-ph::-moz-range-track{background:linear-gradient(90deg,#E3E7EE,var(--gold))}
+.r-pw::-webkit-slider-runnable-track{background:linear-gradient(90deg,#E3E7EE,var(--ind))}
+.r-pw::-moz-range-track{background:linear-gradient(90deg,#E3E7EE,var(--ind))}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chipval{padding:4px 12px;border-radius:14px;font-size:14px;font-weight:700}
+.primary{height:56px;border:0;border-radius:16px;background:var(--ink);color:#fff;font-size:17px;font-weight:500;width:100%}
+.primary[disabled]{opacity:.55}
+.hint{margin:-6px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+.tagrow{display:flex;align-items:flex-start;gap:8px}
+.tagrow .lbl{flex:none;width:44px;height:44px;display:flex;align-items:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.tags{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tag{min-height:44px;padding:0 4px;border-radius:22px;border:1px solid #D5DAE4;background:#fff;font-size:14px}
+.tag.on.l{background:#FCE7B8;color:#6B4206;border-color:var(--gold);font-weight:700}
+.tag.on.d{background:#E4E6F6;color:var(--ind);border-color:var(--ind);font-weight:700}
+label.f{font-size:14px;font-weight:500}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:14px;background:#FAFBFD;font-size:16px;line-height:1.6;padding:12px 14px;resize:none}
+input[type=text]{height:52px;background:#fff;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#E7EAF3;border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:15px;font-weight:500}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700}
+.addrow{display:flex;gap:8px}
+.iconbtn{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:var(--ink)}
+.item{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;gap:14px}
+.item .ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.item .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.item p.t{margin:0;font-size:16px;line-height:1.5;font-weight:500;word-break:break-word}
+.pill{min-height:40px;padding:0 12px;border-radius:20px;font-size:14px;border:1px solid #C9CFDB;background:#fff;display:inline-flex;align-items:center;gap:4px}
+.pill.done-h{background:#FCE7B8;color:#6B4206;border:0;font-weight:700}
+.pill.done-w{background:#E4E6F6;color:var(--ind);border:0;font-weight:700}
+.link{border:0;background:none;padding:6px 0;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.group h2{margin:0;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:700}
+.group{display:flex;flex-direction:column;gap:10px}
+.empty{margin:0;font-size:14px;color:var(--muted);padding:12px 0}
+.tag-badge{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:10px;font-size:12px}
+.grid4{display:grid;grid-template-columns:1.2fr .8fr 1fr 1fr;gap:6px;align-items:center;font-size:15px}
+.grid4.h{font-size:12px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.grid4 .r{text-align:right}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.bar{height:8px;background:#EEF1F6;border-radius:4px;flex:1}
+.bar i{display:block;height:8px;border-radius:4px}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat3 div{background:var(--mist);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.stat3 span:first-child{font-size:12px;color:var(--muted)}
+.stat3 span:last-child{font-family:var(--num);font-size:17px;font-weight:500}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 6px calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+nav.tabs button{min-height:56px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--muted)}
+nav.tabs button span{width:44px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:15px}
+nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:700}
+nav.tabs button[aria-current="page"] span{background:#E7EAF3}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:88%;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+#toast.err{background:#8A2E12}
+.modal{position:fixed;inset:0;background:rgba(27,34,54,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.modal .sheet{width:100%;max-width:480px;background:#fff;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.modal .sheet p{margin:0;font-size:16px;line-height:1.6}
+.modal .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ghost{height:52px;border-radius:14px;border:1px solid #C9CFDB;background:#fff;font-size:16px}
+.danger{height:52px;border-radius:14px;border:0;background:var(--ink);color:#fff;font-size:16px;font-weight:500}
+.loading{padding:60px 24px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+<p class="banner" id="banner">체험판 · 예시 데이터가 들어 있어요. 직접 눌러 보셔도 되고, 입력한 내용은 어디에도 저장·전송되지 않으며 새로고침하면 처음으로 돌아갑니다.</p>
+<header class="top"><p class="date" id="today"></p><h1 id="title">하나님과의 경험</h1><p class="sub" id="sub"></p></header>
+<main id="view"><div class="loading">기록을 불러오는 중…</div></main>
+</div>
+<nav class="tabs" aria-label="메뉴"><div class="in" id="nav"></div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+const VERSION='2.1';
+const ICON={
+pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+spark:'<path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/>',
+book:'<path d="M5 4h10l4 4v12H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',
+star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+shield:'<path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/>',
+chart:'<path d="M5 20v-8M11 20V5M17 20v-5M3 20h18"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+cloud:'<path d="M7 16h10a3.8 3.8 0 0 0 .3-7.6A5.6 5.6 0 0 0 6.6 10 3 3 0 0 0 7 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/>',
+bolt:'<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+zz:'<path d="M5 9h5l-5 6h5M13 5h6l-6 7h6"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+plus:'<path d="M12 5v14M5 12h14"/>'
+};
+const ic=(n,s=20,c='currentColor',w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const MIN_N=5,ADV=-3,EPS=0.25,MIN_R2=0.5,RELAPSE=1;
+const TAGS_L=['사랑','용서','감사','희망','겸손','평안'],TAGS_D=['미움','분노','질투','낙심','교만','두려움'];
+const TABS=[['state','상태','pulse'],['luck','운기','spark'],['diary','일기','book'],['wish','소원','star'],['analysis','분석','chart']];
+const HEAD={
+ state:['마음과 몸','오늘 내 마음은 사랑과 미움 사이, 몸은 활력과 피곤 사이 어디쯤인가요?'],
+ luck:['오늘 운기','오늘 하루의 운은 행운과 불운 사이 어디쯤이었나요?'],
+ diary:['오늘 일기','오늘 있었던 일이나 마음을 짧게 적어 보세요.'],
+ wish:['소원','이루길 원하는 소망과, 일어나지 않길 바라는 우려를 적어 두세요.'],
+ analysis:['운의 분석','마음 상태에 따라 운이 어떻게 움직였는지 봅니다.']
+};
+
+/* ---------- 시간 (한국 시간 기준) ---------- */
+const dayKey=v=>new Date(v).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+const todayKey=()=>dayKey(Date.now());
+const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
+const addDays=(k,n)=>new Date(Date.parse(k+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+const fmtDay=k=>{const[,m,d]=k.split('-');return Number(m)+'월 '+Number(d)+'일';};
+const fmtTime=v=>new Date(v).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'numeric',minute:'2-digit'});
+const sgn=x=>x>0?'+'+x:x<0?'−'+(-x):'0';
+const sgn1=x=>x==null?'—':(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1);
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'r-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,12));
+
+/* ---------- 서버 연결 / 미리보기 ---------- */
+const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+const mockDB=[];
+const mock={
+ getData:()=>({version:VERSION,records:mockDB.slice(),dbUrl:null}),
+ saveRecord:r=>{const e=mockDB.find(z=>z.id===r.requestId);if(e)return e;const o={id:r.requestId,type:r.type,created:new Date().toISOString(),at:r.at,data:JSON.parse(JSON.stringify(r.data))};mockDB.push(o);return o;},
+ deleteRecord:id=>{const ids=new Set([id]);let ch=true;while(ch){ch=false;mockDB.forEach(z=>{if(z.data.link&&ids.has(z.data.link)&&!ids.has(z.id)){ids.add(z.id);ch=true;}});}for(let i=mockDB.length-1;i>=0;i--)if(ids.has(mockDB[i].id))mockDB.splice(i,1);return[...ids];}
+};
+function call(name,...args){
+ if(!GAS)return new Promise((res,rej)=>setTimeout(()=>{try{res(mock[name](...args));}catch(e){rej(e);}},120));
+ return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
+}
+
+/* ---------- 상태 ---------- */
+const S={tab:'state',records:[],dbUrl:null,busy:false,pending:{},
+ mind:0,body:0,luck:0,
+ diary:{tags:new Set(),text:'',luckText:'',badText:'',fk:'luck'},
+ hopeKind:'소망',draft:'',prob:50};
+
+function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',err?4200:2400);}
+function errMsg(e){return(e&&(e.message||e))||'저장하지 못했습니다. 연결을 확인하고 다시 시도하세요.';}
+function ask(text,okLabel){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="sheet"><p>${esc(text)}</p><div class="btns"><button type="button" class="ghost" data-a="no">취소</button><button type="button" class="danger" data-a="yes">${esc(okLabel)}</button></div></div></div>`;
+ const done=v=>{m.innerHTML='';res(v);};m.querySelector('[data-a=no]').onclick=()=>done(false);m.querySelector('[data-a=yes]').onclick=()=>done(true);m.querySelector('.modal').onclick=e=>{if(e.target.classList.contains('modal'))done(false);};m.querySelector('[data-a=yes]').focus();});}
+
+async function save(key,type,data){
+ if(S.busy)return null;S.busy=true;
+ const body=JSON.stringify({type,data});
+ let p=S.pending[key];if(!p||p.body!==body)p=S.pending[key]={id:uuid(),body,at:new Date().toISOString()};
+ try{const out=await call('saveRecord',{requestId:p.id,type,at:p.at,data});delete S.pending[key];if(!S.records.some(z=>z.id===out.id))S.records.push(out);return out;}
+ catch(e){toast(errMsg(e),true);return null;}
+ finally{S.busy=false;}
+}
+async function remove(id){if(S.busy)return false;S.busy=true;try{const ids=await call('deleteRecord',id);const set=new Set(ids);S.records=S.records.filter(z=>!set.has(z.id));return true;}catch(e){toast(errMsg(e),true);return false;}finally{S.busy=false;}}
+
+const byTime=(a,b)=>a.at.localeCompare(b.at)||a.created.localeCompare(b.created);
+const ofType=t=>S.records.filter(z=>z.type===t).sort(byTime);
+function daily(type,key){const m={};ofType(type).forEach(z=>{if(Number.isInteger(z.data[key]))m[dayKey(z.at)]=z.data[key];});return m;}
+
+/* ---------- 공통 그리기 ---------- */
+function orbCss(v,pos,neg){const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const mix=(a,b,t)=>hex(a).map((x,i)=>Math.round(x+(hex(b)[i]-x)*t));
+ const c=v>=0?mix('#D3D8E2',pos,v/5):mix('#D3D8E2',neg,-v/5),lum=(.299*c[0]+.587*c[1]+.114*c[2])/255,g='rgba('+c.join(',')+',';
+ return{bg:'rgb('+c.join(',')+')',shadow:`0 0 0 12px ${g}0.22),0 0 0 24px ${g}0.1)`,fg:lum>.55?'#1B2236':'#FFFFFF'};}
+function paintOrb(el,v,pos,neg){const c=orbCss(v,pos,neg);el.style.background=c.bg;el.style.boxShadow=c.shadow;el.firstElementChild.style.color=c.fg;el.firstElementChild.textContent=sgn(v);}
+const mindWord=v=>v>=2?'빛 쪽 마음':v<=-2?'어둠 쪽 마음':'중간 · 사랑도 미움도 없는 상태';
+const luckWord=v=>v>=2?'행운이 따른 날':v<=-2?'불운이 따른 날':'평범한 날';
+const bodyWord=v=>v>=2?'활력 있음':v<=-2?'피곤함':'보통';
+const bodyChip=v=>v>=2?'background:#FBE1D7;color:#8A2E12':v<=-2?'background:#E7E9EE;color:#3E4553':'background:#F3F5F9;color:#1B2236';
+function lastToday(type){const t=todayKey();return ofType(type).filter(z=>dayKey(z.at)===t).pop();}
+
+/* ---------- 화면: 상태 ---------- */
+function viewState(){
+ const last=lastToday('state');
+ return `<section class="card center" style="padding-top:8px">
+ <div class="orbwrap"><div class="orb" id="orbM"><span></span></div></div>
+ <p class="word" id="wordM"></p>
+ <div class="slider"><input type="range" class="r-mind" id="rMind" min="-5" max="5" step="1" value="${S.mind}" aria-label="마음 상태, 왼쪽 빛 +5부터 오른쪽 어둠 −5까지">
+ <div class="ends"><span>${ic('sun',20,'#E8A93B',2)}빛 +5</span><span class="muted" style="font-weight:400">마음</span><span>어둠 −5${ic('moon',20,'#2E3270',2)}</span></div></div>
+ </section>
+ <section class="card" style="gap:4px">
+ <div class="row"><h2>몸 상태</h2><span class="chipval" id="chipB"></span></div>
+ <input type="range" class="r-body" id="rBody" min="-5" max="5" step="1" value="${S.body}" aria-label="몸 상태, 왼쪽 활력 +5부터 오른쪽 피곤 −5까지">
+ <div class="ends"><span>${ic('bolt',20,'#E0663F',2)}활력 +5</span><span>피곤 −5${ic('zz',20,'#7B8494',2)}</span></div>
+ </section>
+ <button type="button" class="primary" id="saveState">저장하기</button>
+ <p class="hint">${last?`오늘 ${esc(fmtTime(last.at))} 기록 · 마음 ${sgn(last.data.mind)} · 몸 ${sgn(last.data.body)}`:'오늘은 아직 기록하지 않았어요'}</p>`;
+}
+function bindState(){
+ const upd=()=>{paintOrb($('#orbM'),S.mind,'#E8A93B','#2E3270');$('#wordM').textContent=mindWord(S.mind);const c=$('#chipB');c.textContent=sgn(S.body)+' · '+bodyWord(S.body);c.style.cssText=bodyChip(S.body);};
+ $('#rMind').oninput=e=>{S.mind=Number(e.target.value);upd();};
+ $('#rBody').oninput=e=>{S.body=Number(e.target.value);upd();};
+ $('#saveState').onclick=async()=>{const o=await save('state','state',{mind:S.mind,body:S.body});if(o){toast('마음 '+sgn(S.mind)+' · 몸 '+sgn(S.body)+' 저장했어요');render();}};
+ upd();
+}
+
+/* ---------- 화면: 운기 ---------- */
+function viewLuck(){
+ const last=lastToday('fortune');
+ return `<section class="card center" style="padding-top:8px">
+ <div class="orbwrap"><div class="orb" id="orbL"><span></span></div></div>
+ <p class="word" id="wordL"></p>
+ <div class="slider"><input type="range" class="r-luck" id="rLuck" min="-5" max="5" step="1" value="${S.luck}" aria-label="오늘 운기, 왼쪽 행운 +5부터 오른쪽 불운 −5까지">
+ <div class="ends"><span>${ic('spark',20,'#25A07A',2)}행운 +5</span><span class="muted" style="font-weight:400">0</span><span>불운 −5${ic('cloud',20,'#4B5569',2)}</span></div></div>
+ </section>
+ <p class="small muted" style="margin:0">운기가 −3 이하인 날은 분석에서 역경일로 보고, 그 뒤 마음이 회복되는 속도를 살펴봅니다.</p>
+ <button type="button" class="primary" id="saveLuck">저장하기</button>
+ <p class="hint">${last?`오늘 ${esc(fmtTime(last.at))} 기록 · 운기 ${sgn(last.data.luck)}`:'오늘은 아직 기록하지 않았어요'}</p>`;
+}
+function bindLuck(){
+ const upd=()=>{paintOrb($('#orbL'),S.luck,'#25A07A','#4B5569');$('#wordL').textContent=luckWord(S.luck);};
+ $('#rLuck').oninput=e=>{S.luck=Number(e.target.value);upd();};
+ $('#saveLuck').onclick=async()=>{const o=await save('luck','fortune',{luck:S.luck});if(o){toast('운기 '+sgn(S.luck)+' 저장했어요');render();}};
+ upd();
+}
+
+/* ---------- 화면: 일기 ---------- */
+function viewDiary(){
+ const D=S.diary,nL=TAGS_L.filter(t=>D.tags.has(t)).length,nD=TAGS_D.filter(t=>D.tags.has(t)).length;
+ const tagBtns=(list,cls)=>list.map(t=>`<button type="button" class="tag ${cls}${D.tags.has(t)?' on':''}" data-tag="${t}" aria-pressed="${D.tags.has(t)}">${t}</button>`).join('');
+ const isLuck=D.fk==='luck';
+ const recent=ofType('diary').slice(-5).reverse();
+ return `<section class="card" style="gap:12px">
+ <p style="margin:0;font-size:14px;font-weight:500">오늘 마음에 있었던 것 <span class="muted" style="font-weight:400">· 여러 개 선택</span></p>
+ <div class="tagrow"><span class="lbl">${ic('sun',16,'#C98A1E',2)}빛</span><div class="tags">${tagBtns(TAGS_L,'l')}</div></div>
+ <div class="tagrow"><span class="lbl">${ic('moon',16,'#2E3270',2)}어둠</span><div class="tags">${tagBtns(TAGS_D,'d')}</div></div>
+ <p style="margin:0;font-size:13px;font-weight:500">${nL+nD?`빛 ${nL}개 · 어둠 ${nD}개 선택`:'선택한 항목이 없어요'}</p>
+ <label class="f" for="dText" style="margin-top:4px">오늘의 에피소드</label>
+ <textarea id="dText" maxlength="300" style="height:140px" placeholder="있었던 일을 있는 그대로 적어 보세요. 미움이나 질투가 든 순간도 괜찮아요.">${esc(D.text)}</textarea>
+ <div class="small muted" style="align-self:flex-end"><span id="dCount">${D.text.length}</span> / 300자</div>
+ <div class="seg" role="group" aria-label="오늘의 운 또는 불운" style="margin-top:4px">
+ <button type="button" data-fk="luck" aria-pressed="${isLuck}">오늘의 운${!isLuck&&D.luckText.trim()?' ✓':''}</button>
+ <button type="button" data-fk="bad" aria-pressed="${!isLuck}">오늘의 불운${isLuck&&D.badText.trim()?' ✓':''}</button></div>
+ <label class="f" for="fText" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${isLuck?'오늘의 운':'오늘의 불운'}</label>
+ <textarea id="fText" maxlength="150" style="height:88px;font-size:15px" placeholder="${isLuck?'예: 버스를 놓칠 뻔했는데 마침 다음 차가 바로 왔다.':'예: 우산을 두고 와서 비를 맞았다.'}">${esc(isLuck?D.luckText:D.badText)}</textarea>
+ </section>
+ <button type="button" class="primary" id="saveDiary">저장하기</button>
+ <section class="group"><h2>최근 일기</h2>
+ ${recent.length?recent.map(z=>`<article class="card" style="gap:6px">
+ <div class="row"><span class="small muted">${esc(fmtDay(dayKey(z.at)))} ${esc(fmtTime(z.at))}</span><button type="button" class="link" data-del="${esc(z.id)}">삭제</button></div>
+ ${z.data.tags&&z.data.tags.length?`<div>${z.data.tags.map(t=>`<span class="tag-badge" style="${TAGS_L.includes(t)?'background:#FCE7B8;color:#6B4206':'background:#E4E6F6;color:#2E3270'}">${esc(t)}</span>`).join('')}</div>`:''}
+ ${z.data.text?`<p style="margin:0;font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(z.data.text)}</p>`:''}
+ ${z.data.luckText?`<p class="small" style="margin:0">${ic('spark',14,'#1F8A69',2)} ${esc(z.data.luckText)}</p>`:''}
+ ${z.data.badText?`<p class="small" style="margin:0">${ic('cloud',14,'#4B5569',2)} ${esc(z.data.badText)}</p>`:''}
+ </article>`).join(''):'<p class="empty">아직 저장한 일기가 없어요.</p>'}
+ </section>`;
+}
+function bindDiary(){
+ const D=S.diary;
+ document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const t=b.dataset.tag;D.tags.has(t)?D.tags.delete(t):D.tags.add(t);render(true);});
+ $('#dText').oninput=e=>{D.text=e.target.value;$('#dCount').textContent=D.text.length;};
+ $('#fText').oninput=e=>{if(D.fk==='luck')D.luckText=e.target.value;else D.badText=e.target.value;};
+ document.querySelectorAll('[data-fk]').forEach(b=>b.onclick=()=>{D.fk=b.dataset.fk;render(true);setTimeout(()=>$('#fText').focus(),0);});
+ $('#saveDiary').onclick=async()=>{
+  const data={tags:[...TAGS_L,...TAGS_D].filter(t=>D.tags.has(t)),text:D.text.trim(),luckText:D.luckText.trim(),badText:D.badText.trim()};
+  if(!data.tags.length&&!data.text&&!data.luckText&&!data.badText){toast('감정을 고르거나 일기를 적어 주세요.',true);return;}
+  const o=await save('diary','diary',data);if(o){S.diary={tags:new Set(),text:'',luckText:'',badText:'',fk:'luck'};toast('일기를 저장했어요');render();}
+ };
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(await ask('이 일기를 삭제할까요? 되돌릴 수 없습니다.','삭제')&&await remove(b.dataset.del)){toast('삭제했어요');render();}});
+}
+
+/* ---------- 화면: 소원 ---------- */
+function hopes(){
+ const ups=ofType('hopeUpdate'),t=todayKey();
+ return ofType('hope').slice().reverse().map(h=>{
+  const u=ups.filter(z=>z.data.link===h.id),start=dayKey(h.at);
+  if(h.data.kind==='소망'){const done=u.find(z=>z.data.status==='이루어짐');
+   return{...h,done,days:done?dayDiff(start,dayKey(done.at)):dayDiff(start,t)};}
+  const lastHit=u.filter(z=>z.data.status==='일어남').pop(),after=lastHit?u.filter(z=>z.at>lastHit.at):u;
+  return{...h,kept:after.filter(z=>z.data.status==='지켜짐').length,todayUp:u.find(z=>dayKey(z.at)===t),lastHit,hits:u.filter(z=>z.data.status==='일어남').length};
+ });
+}
+function viewWish(){
+ const all=hopes(),H=all.filter(z=>z.data.kind==='소망'),W=all.filter(z=>z.data.kind==='우려'),isH=S.hopeKind==='소망';
+ const card=(z)=>{
+  if(z.data.kind==='소망')return `<article class="item"><span class="ic" style="background:#FDF1D6">${ic('star',20,'#B5751A',2)}</span><div class="body">
+  <p class="t">${esc(z.data.title)}</p>
+  <div class="row"><span class="small muted">${z.done?(z.days?`${z.days}일 만에 이루어짐`:'등록한 날 이루어짐'):(z.days?`품은 지 ${z.days}일째`:'오늘 품은 소망')}${z.data.probability!=null?` · 예상 ${z.data.probability}%`:''}</span>
+  ${z.done?`<button type="button" class="pill done-h" data-undo="${esc(z.done.id)}">${ic('check',16,'#6B4206',2.4)}이루어짐</button>`:`<button type="button" class="pill" data-up="${esc(z.id)}" data-st="이루어짐">이루어졌어요</button>`}</div>
+  <div style="text-align:right"><button type="button" class="link" data-delh="${esc(z.id)}">삭제</button></div></div></article>`;
+  return `<article class="item"><span class="ic" style="background:#E9EAF7">${ic('shield',20,'#2E3270',2)}</span><div class="body">
+  <p class="t">${esc(z.data.title)}</p>
+  <div class="row"><span class="small muted" style="display:flex;align-items:baseline;gap:4px">지켜진 날 <b class="num" style="font-size:20px;color:var(--ink)">${z.kept}</b>일</span>
+  ${z.todayUp?`<button type="button" class="pill done-w" data-undo="${esc(z.todayUp.id)}">${ic('check',16,'#2E3270',2.4)}${z.todayUp.data.status==='일어남'?'오늘 일어남':'오늘 확인함'}</button>`:`<button type="button" class="pill" data-up="${esc(z.id)}" data-st="지켜짐">오늘도 지켜졌어요</button>`}</div>
+  <div class="row"><span class="small muted">${[z.data.probability!=null?`예상 ${z.data.probability}%`:'',z.lastHit?`최근 일어난 날 ${esc(fmtDay(dayKey(z.lastHit.at)))}`:''].filter(Boolean).join(' · ')}</span><span>${z.todayUp?'':`<button type="button" class="link" data-up="${esc(z.id)}" data-st="일어남">일어났어요</button> · `}<button type="button" class="link" data-delh="${esc(z.id)}">삭제</button></span></div></div></article>`;
+ };
+ const group=(list,title,icon,col)=>`<section class="group"><h2>${ic(icon,18,col,2.2)}${title}<span class="muted" style="font-weight:400;font-size:14px">${list.length}개</span></h2>${list.length?list.map(card).join(''):'<p class="empty">아직 없어요.</p>'}</section>`;
+ return `<div style="display:flex;flex-direction:column;gap:8px">
+ <div class="seg" role="group" aria-label="소원 종류: 소망 또는 우려"><button type="button" data-kind="소망" aria-pressed="${isH}">소망</button><button type="button" data-kind="우려" aria-pressed="${!isH}">우려</button></div>
+ <div class="card" style="gap:2px;padding:12px 16px">
+ <div class="row"><label for="wProb" class="f">${isH?'이루어질 것 같은 확률':'일어날 것 같은 확률'}</label><span class="num" id="probV" style="font-size:24px;font-weight:700">${S.prob}%</span></div>
+ <input type="range" class="${isH?'r-ph':'r-pw'}" id="wProb" min="0" max="100" step="5" value="${S.prob}" aria-valuetext="${S.prob}퍼센트">
+ <div class="ends small muted" style="font-weight:400"><span>0% 거의 없음</span><span>50%</span><span>100% 확실</span></div></div>
+ <div class="addrow"><label for="wText" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">새 ${S.hopeKind}</label>
+ <input type="text" id="wText" maxlength="200" value="${esc(S.draft)}" placeholder="${isH?'예: 내년에 장학금 받기':'예: 시험을 망쳐 유급하는 일'}">
+ <button type="button" class="iconbtn" id="addWish" aria-label="${S.hopeKind} 추가">${ic('plus',22,'#FFFFFF',2.2)}</button></div></div>
+ ${group(H,'소망 · 이루길 원하는 것','star','#B5751A')}
+ ${group(W,'우려 · 일어나지 않길 바라는 것','shield','#2E3270')}`;
+}
+function bindWish(){
+ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{S.hopeKind=b.dataset.kind;render(true);});
+ $('#wText').oninput=e=>S.draft=e.target.value;
+ $('#wProb').oninput=e=>{S.prob=Number(e.target.value);$('#probV').textContent=S.prob+'%';e.target.setAttribute('aria-valuetext',S.prob+'퍼센트');};
+ const add=async()=>{const t=S.draft.trim();if(!t){toast('내용을 적어 주세요.',true);return;}const o=await save('hope','hope',{kind:S.hopeKind,title:t,probability:S.prob});if(o){S.draft='';S.prob=50;toast(S.hopeKind==='소망'?'소망을 추가했어요':'우려를 추가했어요');render();}};
+ $('#addWish').onclick=add;$('#wText').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add();};
+ document.querySelectorAll('[data-up]').forEach(b=>b.onclick=async()=>{
+  const st=b.dataset.st;if(st==='일어남'&&!await ask('우려했던 일이 일어났나요? 지켜진 날은 오늘부터 다시 셉니다.','일어났어요'))return;
+  const o=await save('up-'+b.dataset.up+'-'+st,'hopeUpdate',{link:b.dataset.up,status:st});if(o){toast(st==='이루어짐'?'이루어진 소망으로 기록했어요':st==='지켜짐'?'오늘도 지켜졌어요':'기록했어요');render();}});
+ document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=async()=>{if(await ask('이 표시를 취소할까요?','취소하기')&&await remove(b.dataset.undo)){toast('취소했어요');render();}});
+ document.querySelectorAll('[data-delh]').forEach(b=>b.onclick=async()=>{if(await ask('이 소원과 그동안의 확인 기록을 모두 삭제할까요? 되돌릴 수 없습니다.','삭제')&&await remove(b.dataset.delh)){toast('삭제했어요');render();}});
+}
+
+/* ---------- 화면: 분석 ---------- */
+function viewAnalysis(){
+ const M=daily('state','mind'),L=daily('fortune','luck'),t=todayKey();
+ const days14=[...Array(14)].map((_,i)=>addDays(t,i-13)),since30=addDays(t,-29);
+ const pts=(m)=>{const segs=[];let cur=[];days14.forEach((d,i)=>{if(m[d]!=null)cur.push((24+i*282/13).toFixed(1)+','+(75-m[d]*13));else if(cur.length){segs.push(cur);cur=[];}});if(cur.length)segs.push(cur);return segs;};
+ const line=(m,col,dash,w)=>pts(m).map(s=>s.length>1?`<polyline points="${s.join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="6 4"':''} stroke-linejoin="round"/>`:`<circle cx="${s[0].split(',')[0]}" cy="${s[0].split(',')[1]}" r="3" fill="${col}"/>`).join('');
+ const nM=days14.filter(d=>M[d]!=null).length,nL=days14.filter(d=>L[d]!=null).length;
+ const chart=`<section class="card"><h2>마음과 운 · 최근 14일</h2>
+ ${nM+nL?`<svg viewBox="0 0 310 150" width="100%" style="max-width:420px" role="img" aria-label="최근 14일 마음 점수와 운 점수 꺾은선 그래프">
+ <line x1="24" y1="10" x2="306" y2="10" stroke="#EEF1F6"/><line x1="24" y1="75" x2="306" y2="75" stroke="#C9CFDB"/><line x1="24" y1="140" x2="306" y2="140" stroke="#EEF1F6"/>
+ <text x="0" y="14" fill="#5B6275" font-size="11">+5</text><text x="7" y="79" fill="#5B6275" font-size="11">0</text><text x="0" y="144" fill="#5B6275" font-size="11">−5</text>
+ ${line(L,'#1F8A69',true,2.5)}${line(M,'#C98A1E',false,3)}</svg>
+ <div class="small muted" style="display:flex;flex-wrap:wrap;gap:4px 18px"><span><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="#C98A1E" stroke-width="3"/></svg> 마음 (빛 + / 어둠 −)</span><span><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="#1F8A69" stroke-width="2.5" stroke-dasharray="6 4"/></svg> 운 (행운 + / 불운 −)</span></div>`:'<p class="empty">아직 기록이 없어요. 상태와 운기를 기록하면 그래프가 그려집니다.</p>'}
+ </section>`;
+ // 마음 구간별 운 (최근 30일)
+ const mdays=Object.keys(M).filter(d=>d>=since30&&d<=t);
+ const grp=[['빛',v=>v>=2,'#E8A93B'],['중간',v=>v>-2&&v<2,'#C9CFDB'],['어둠',v=>v<=-2,'#2E3270']].map(([n,f,c])=>{const ds=mdays.filter(d=>f(M[d]));const same=ds.filter(d=>L[d]!=null).map(d=>L[d]),next=ds.filter(d=>L[addDays(d,1)]!=null).map(d=>L[addDays(d,1)]);
+  return `<div class="grid4"><span><i class="dot" style="background:${c}"></i>${n}</span><span class="r muted">${ds.length}일</span><span class="r num">${same.length>=MIN_N?sgn1(avg(same)):'—'}</span><span class="r num">${next.length>=MIN_N?sgn1(avg(next)):'—'}</span></div>`;}).join('');
+ const table=`<section class="card"><h2>마음에 따른 운의 기운 <span class="small muted" style="font-weight:400">· 최근 30일</span></h2>
+ <div class="grid4 h"><span>마음</span><span class="r">날 수</span><span class="r">그날 운</span><span class="r">다음 날 운</span></div>${grp}
+ <p class="small muted" style="margin:0">평균은 해당하는 날이 ${MIN_N}일 이상일 때만 표시합니다. 그보다 적으면 —로 둡니다.</p></section>`;
+ // 감정별 다음 날 운
+ const tagDays={};ofType('diary').filter(z=>dayKey(z.at)>=since30).forEach(z=>(z.data.tags||[]).forEach(g=>{(tagDays[g]=tagDays[g]||new Set()).add(dayKey(z.at));}));
+ const maxN=Math.max(1,...Object.values(tagDays).map(s=>s.size));
+ const tagRows=(list,col)=>list.map(g=>{const ds=[...(tagDays[g]||[])],nx=ds.filter(d=>L[addDays(d,1)]!=null).map(d=>L[addDays(d,1)]);
+  return `<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:48px;flex:none">${g}</span><div class="bar"><i style="width:${ds.length/maxN*100}%;background:${col}"></i></div><span class="muted" style="width:30px;flex:none;text-align:right">${ds.length}회</span><span class="num" style="width:40px;flex:none;text-align:right">${nx.length>=MIN_N?sgn1(avg(nx)):'—'}</span></div>`;}).join('');
+ const tags=`<section class="card" style="gap:8px"><div class="row"><h2>감정별 다음 날 운</h2><span class="small muted">횟수 · 다음 날 운</span></div>
+ <p class="small muted" style="margin:0">최근 30일 일기에서 고른 감정이 있던 날, 그다음 날의 운 평균입니다. ${MIN_N}일 이상일 때만 표시합니다.</p>
+ ${Object.keys(tagDays).length?`<p class="small muted" style="margin:6px 0 0;display:flex;align-items:center;gap:4px;font-weight:500">${ic('sun',16,'#C98A1E',2)}빛</p>${tagRows(TAGS_L,'#E8A93B')}<p class="small muted" style="margin:6px 0 0;display:flex;align-items:center;gap:4px;font-weight:500">${ic('moon',16,'#2E3270',2)}어둠</p>${tagRows(TAGS_D,'#2E3270')}`:'<p class="empty">아직 감정을 고른 일기가 없어요.</p>'}</section>`;
+ // 불운 뒤 회복
+ const rec=recovery(M,L);
+ const recCard=`<section class="card"><h2>불운 뒤 마음의 회복</h2>
+ <p class="small muted" style="margin:0">운기가 −3 이하인 날을 역경일로 보고, 마음이 평소 수준(역경 전 14일의 중앙값)으로 돌아오는 속도를 잽니다.</p>
+ ${rec.ok?`<div class="stat3"><div><span>역경일</span><span>${esc(fmtDay(rec.day))}</span></div><div><span>절반 회복</span><span>${rec.half==null?'미도달':rec.half.toFixed(1)+'일'}</span></div><div><span>현재 회복률</span><span>${rec.rate}%</span></div></div>
+ <div class="stat3"><div style="grid-column:span 2"><span>회복 계수 γ</span><span>${rec.showGamma?rec.gamma.toFixed(2)+'/일 · 반감기 '+(Math.LN2/rec.gamma).toFixed(1)+'일':'표시 안 함'}</span></div><div><span>재악화</span><span style="${rec.relapse?'color:#8A2E12':''}">${rec.relapse?'있음':'없음'}</span></div></div>
+ <p class="small muted" style="margin:0">${rec.showGamma?`곡선 맞춤 정도 R² ${rec.r2.toFixed(2)}.`:rec.nPts<2?'γ는 역경 뒤 마음 기록이 2일 이상 있어야 계산합니다.':'회복 곡선이 지수 모양과 잘 맞지 않아(R² 0.5 미만 또는 γ ≤ 0) γ를 표시하지 않습니다.'}${rec.relapse?' 회복 도중 흐트러짐이 1점 이상 다시 커진 날이 있었습니다.':''}</p>
+ <svg viewBox="0 0 310 96" width="100%" style="max-width:420px" role="img" aria-label="역경일 이후 마음의 흐트러짐 곡선"><line x1="10" y1="82" x2="306" y2="82" stroke="#C9CFDB"/><line x1="10" y1="${rec.halfY}" x2="306" y2="${rec.halfY}" stroke="#C9CFDB" stroke-dasharray="3 3"/>${rec.pts.length>1?`<polyline points="${rec.pts.join(' ')}" fill="none" stroke="#2E3270" stroke-width="2.5" stroke-linejoin="round"/>`:''}${rec.pts.map(p=>`<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3" fill="#2E3270"/>`).join('')}</svg>
+ <p class="small muted" style="margin:0">선: 평소 마음과의 차이 · 점선: 처음 차이의 절반${rec.half==null?` · ${rec.lastT}일째 관찰 중`:''}${rec.note?`<br>${esc(rec.note)}`:''}</p>`:`<p class="empty">${esc(rec.msg)}</p>`}</section>`;
+ // 소원
+ const all=hopes(),H=all.filter(z=>z.data.kind==='소망'),W=all.filter(z=>z.data.kind==='우려'),maxD=Math.max(30,...H.map(z=>z.days));
+ const wishCard=`<section class="card" style="gap:12px"><h2>소원</h2>
+ <div class="row" style="font-size:14px;font-weight:500"><span>소망 · 현실화</span><span class="muted" style="font-weight:400">${H.filter(z=>z.done).length} / ${H.length} 이루어짐</span></div>
+ ${H.length?H.slice(0,6).map(z=>`<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(z.data.title)}</span><span class="muted" style="flex:none">${z.done?(z.days?z.days+'일 만에 이루어짐':'등록한 날 이루어짐'):z.days+'일째 기다림'}</span></div><div class="bar"><i style="width:${Math.max(4,Math.min(100,z.days/maxD*100))}%;background:${z.done?'#E8A93B':'#9AA3B5'}"></i></div></div>`).join(''):'<p class="empty" style="padding:0">등록한 소망이 없어요.</p>'}
+ ${calib(H,W)}
+ <div style="margin-top:4px;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px">
+ <span class="ic" style="flex:none;width:40px;height:40px;border-radius:12px;background:#E9EAF7;display:flex;align-items:center;justify-content:center">${ic('shield',20,'#2E3270',2)}</span>
+ <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:500">우려 · 지켜진 날</span><span class="small muted">등록 ${W.length}개 · 일어난 일 ${W.reduce((s,z)=>s+z.hits,0)}건</span></div>
+ <span class="num" style="font-size:22px">${W.reduce((s,z)=>s+z.kept,0)}일</span></div></section>`;
+ const tools=`<section class="card" style="gap:8px"><h2>체험판 안내</h2>
+ <p class="small muted" style="margin:0">지금 보이는 숫자는 예시 데이터로 계산한 값입니다. 실제 앱에서는 각자의 Google Drive 개인 파일에 기록되고, 관리자는 볼 수 없습니다.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill" id="clearDemo">예시 데이터 지우고 처음부터</button><button type="button" class="pill" id="refillDemo">예시 데이터 다시 넣기</button></div></section>`;
+ return `<p style="margin:0;font-size:13px;color:var(--muted)">${nM+nL?`최근 14일 중 마음 ${nM}일 · 운기 ${nL}일 기록`:''}</p>${chart}${table}${tags}${recCard}${wishCard}
+ <p class="small muted" style="margin:0">마음과 운이 함께 움직이는 것은 기록에서 본 관찰일 뿐, 마음이 운을 만든다는 증거는 아닙니다. 회복 속도는 영적 수준이 아닙니다.</p>${tools}`;
+}
+function calib(H,W){
+ const h=H.filter(z=>z.data.probability!=null),w=W.filter(z=>z.data.probability!=null);if(!h.length&&!w.length)return'';
+ const pct=x=>Math.round(x)+'%',few=h.length+w.length<10;
+ return `<div style="background:var(--mist);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:14px">
+ <span style="font-weight:500">예상 확률과 실제</span>
+ ${h.length?`<span>소망 · 예상 평균 <b class="num">${pct(avg(h.map(z=>z.data.probability)))}</b> → 지금까지 이루어짐 <b class="num">${pct(100*h.filter(z=>z.done).length/h.length)}</b> <span class="muted">(${h.length}개 중 ${h.filter(z=>z.done).length}개, 진행 중 ${h.filter(z=>!z.done).length}개)</span></span>`:''}
+ ${w.length?`<span>우려 · 예상 평균 <b class="num">${pct(avg(w.map(z=>z.data.probability)))}</b> → 실제로 일어남 <b class="num">${pct(100*w.filter(z=>z.hits>0).length/w.length)}</b> <span class="muted">(${w.length}개 중 ${w.filter(z=>z.hits>0).length}개)</span></span>`:''}
+ <span class="small muted">진행 중인 소원이 있으면 실제 비율은 계속 바뀝니다.${few?' 개수가 적어 참고용입니다.':''}</span></div>`;
+}
+function recovery(M,L){
+ const evs=Object.keys(L).filter(d=>L[d]<=ADV).sort().reverse();if(!evs.length)return{msg:'아직 운기 −3 이하인 날이 없어요.'};
+ const tries=evs.map(d=>recoveryAt(d,M));const ok=tries.find(r=>r.ok);
+ if(!ok)return tries[0];
+ if(ok.day!==evs[0])ok.note=`가장 최근 역경일(${fmtDay(evs[0])})은 아직 잴 수 없어 그 전 역경일을 보여 줍니다.`;
+ return ok;
+}
+function recoveryAt(day,M){
+ const prior=Object.keys(M).filter(d=>d<day&&d>=addDays(day,-14)).map(d=>M[d]);
+ if(prior.length<3)return{msg:`가장 최근 역경일(${fmtDay(day)}) 전 14일 동안 마음 기록이 ${prior.length}일뿐이라 평소 수준을 정할 수 없어요. 3일 이상 필요합니다.`};
+ if(M[day]==null)return{msg:`역경일(${fmtDay(day)})에 마음 기록이 없어 회복을 잴 수 없어요.`};
+ const base=median(prior),D0=Math.max(0,base-M[day]);
+ if(D0<1)return{msg:`역경일(${fmtDay(day)})에도 마음이 평소 수준과 거의 같았어요.`};
+ const after=Object.keys(M).filter(d=>d>day).sort().map(d=>({t:dayDiff(day,d),D:Math.max(0,base-M[d])}));
+ if(!after.length)return{msg:`역경일(${fmtDay(day)}) 이후 마음 기록이 아직 없어요. 다음 날부터 마음을 기록해 보세요.`};
+ const P=[{t:0,D:D0},...after];let half=null;for(let i=1;i<P.length;i++){if(P[i].D<=D0/2){half=P[i-1].t+(P[i-1].D-D0/2)/(P[i-1].D-P[i].D)*(P[i].t-P[i-1].t);break;}}
+ let low=D0,relapse=false;P.forEach(p=>{if(p.D>=low+RELAPSE)relapse=true;low=Math.min(low,p.D);});
+ const fit=P.filter(p=>p.t>0).map(p=>({t:p.t,y:Math.log(Math.max(p.D,EPS)/D0)}));let gamma=null,r2=null;
+ if(fit.length>=2){gamma=-fit.reduce((s,p)=>s+p.t*p.y,0)/fit.reduce((s,p)=>s+p.t*p.t,0);const ss=fit.reduce((s,p)=>s+p.y*p.y,0);r2=ss?1-fit.reduce((s,p)=>s+(p.y+gamma*p.t)**2,0)/ss:null;}
+ const showGamma=gamma!=null&&gamma>0&&r2!=null&&r2>=MIN_R2;
+ const T=Math.max(1,P[P.length-1].t),sy=72/D0;
+ return{ok:true,day,half,gamma,r2,showGamma,relapse,nPts:after.length,rate:Math.round(100*(1-P[P.length-1].D/D0)),lastT:P[P.length-1].t,halfY:(82-D0/2*sy).toFixed(1),pts:P.map(p=>(10+p.t/T*296).toFixed(1)+','+(82-p.D*sy).toFixed(1))};
+}
+function bindAnalysis(){
+ $('#clearDemo').onclick=async()=>{if(!await ask('예시 데이터를 모두 지우고 빈 상태에서 시작할까요?','지우기'))return;mockDB.length=0;await load();toast('빈 상태로 시작합니다');};
+ $('#refillDemo').onclick=async()=>{mockDB.length=0;seedDemo();await load();toast('예시 데이터를 다시 넣었어요');};
+}
+
+/* ---------- 탭 / 렌더 ---------- */
+const VIEWS={state:[viewState,bindState],luck:[viewLuck,bindLuck],diary:[viewDiary,bindDiary],wish:[viewWish,bindWish],analysis:[viewAnalysis,bindAnalysis]};
+function renderNav(){$('#nav').innerHTML=TABS.map(([id,l,i])=>`<button type="button" data-tab="${id}" ${S.tab===id?'aria-current="page"':''}><span>${ic(i,20,'currentColor',S.tab===id?2:1.8)}</span>${l}</button>`).join('');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(S.tab===b.dataset.tab)return;S.tab=b.dataset.tab;render();window.scrollTo(0,0);});}
+function render(keepScroll){
+ const y=window.scrollY,[v,b]=VIEWS[S.tab];$('#title').textContent=HEAD[S.tab][0];$('#sub').textContent=HEAD[S.tab][1];
+ $('#view').innerHTML=v();b();renderNav();if(keepScroll)window.scrollTo(0,y);
+}
+async function load(){
+ try{const d=await call('getData');S.records=d.records||[];S.dbUrl=d.dbUrl||null;render();}
+ catch(e){$('#view').innerHTML=`<div class="card"><h2>기록을 불러오지 못했습니다</h2><p class="small muted" style="margin:0">${esc(errMsg(e))}</p><button type="button" class="primary" id="retry">다시 시도</button></div>`;$('#retry').onclick=load;renderNav();}
+}
+$('#today').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date());
+
+function seedDemo(){
+ const t=Date.now(),mk=(id,type,daysAgo,data,h)=>{const at=new Date(t-daysAgo*864e5-(h||0)*36e5).toISOString();mockDB.push({id,type,created:at,at,data});};
+ const mind=[2,2,3,1,2,2,-3,0,-1,1,2,3,2,2,2,2,1,2,3,2],luck=[1,0,2,1,1,0,-3,-1,0,1,2,2,1,1,0,2,1,1,2,1],body=[1,0,2,-1,1,0,-3,-2,-1,0,1,2,1,0,-1,1,0,1,2,1];
+ const tags=[['감사','희망'],['감사','사랑'],['감사','평안'],['사랑','질투'],['감사'],['감사','평안'],['두려움','분노'],['낙심','두려움'],['용서'],['사랑','희망'],['감사','겸손'],['감사','평안'],['사랑'],['감사','희망'],['평안','교만'],['감사'],['사랑','용서'],['감사','희망'],['감사','평안'],['사랑','감사']];
+ const n=mind.length;
+ for(let i=0;i<n;i++){const d=n-i;mk('s'+i,'state',d,{mind:mind[i],body:body[i]},2);mk('f'+i,'fortune',d,{luck:luck[i]},1);mk('d'+i,'diary',d,{tags:tags[i],text:'',luckText:'',badText:''});}
+ mk('d-ex','diary',1,{tags:['사랑','감사'],text:'(예시) 조별 과제에서 친구가 늦게 와서 화가 났지만, 사정을 듣고 먼저 웃으며 넘겼다.',luckText:'(예시) 비가 오기 직전에 버스가 바로 왔다.',badText:''});
+ mk('h1','hope',40,{kind:'소망',title:'(예시) 오래 연락이 끊긴 친구와 화해하기',probability:30});mk('h1u','hopeUpdate',14,{link:'h1',status:'이루어짐'});
+ mk('h2','hope',21,{kind:'소망',title:'(예시) 가족 모두 건강하게 한 해 보내기',probability:80});
+ mk('h3','hope',7,{kind:'소망',title:'(예시) 다음 학기 장학금 받기',probability:50});
+ mk('w1','hope',12,{kind:'우려',title:'(예시) 발표 날 긴장해서 말을 잇지 못하는 일',probability:40});
+ for(let k=11;k>=1;k--)mk('w1u'+k,'hopeUpdate',k,{link:'w1',status:'지켜짐'});
+}
+seedDemo();
+renderNav();load();
+</script>
+</body>
+</html>
