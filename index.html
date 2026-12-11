@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하나님과의 경험 체험판</title>
-<meta name="claude:search" content="하나님과의 경험 앱의 체험판입니다. 마음과 몸, 일들이 얼마나 맞아떨어졌는지(정렬)를 슬라이더로 기록하고, 감정 태그 일기와 소망·우려 소원을 적고, 마음과 정렬의 분석 그래프를 볼 수 있습니다. 마음 상태에 맞는 예수님의 말씀(개역한글)도 보여 줍니다. 예시 데이터가 들어 있는 모바일 일기 앱 시연 화면입니다.">
+<meta name="claude:search" content="하나님과의 경험 앱의 체험판입니다. 마음과 몸, 일들이 얼마나 맞아떨어졌는지(정렬)를 슬라이더로 기록하고, 감정 태그 일기와 소망·우려 소원을 적고, 한 주 돌아보기와 마음과 정렬의 분석 그래프를 볼 수 있습니다. 마음 상태에 맞는 예수님의 말씀(개역한글)도 보여 줍니다. 예시 데이터가 들어 있는 모바일 일기 앱 시연 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -121,7 +121,7 @@ nav.tabs button[aria-current="page"] span{background:#E7EAF3}
 <div id="modal"></div>
 <script>
 'use strict';
-const VERSION='2.5';
+const VERSION='2.6';
 const ICON={
 pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
 spark:'<path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/>',
@@ -135,20 +135,21 @@ cloud:'<path d="M7 16h10a3.8 3.8 0 0 0 .3-7.6A5.6 5.6 0 0 0 6.6 10 3 3 0 0 0 7 1
 bolt:'<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
 zz:'<path d="M5 9h5l-5 6h5M13 5h6l-6 7h6"/>',
 check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-plus:'<path d="M12 5v14M5 12h14"/>'
+plus:'<path d="M12 5v14M5 12h14"/>',
+turn:'<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.8h3.8"/><path d="M12 8v4l2.5 2"/>'
 };
 const ic=(n,s=20,c='currentColor',w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const MIN_N=5,ADV=-3,EPS=0.25,MIN_R2=0.5,RELAPSE=1,FLOW_DAYS=60,FLOW_LIGHT=10,FLOW_LAGS=8,FLOW_REPS=500,WISH_MIN=3;
 const TAGS_L=['사랑','용서','감사','희망','겸손','평안'],TAGS_D=['미움','분노','질투','낙심','교만','두려움'];
-const TABS=[['state','상태','pulse'],['luck','정렬','spark'],['diary','일기','book'],['wish','소원','star'],['analysis','분석','chart']];
+const TABS=[['state','상태','pulse'],['luck','정렬','spark'],['diary','일기','book'],['wish','소원','star'],['analysis','돌아보기','turn']];
 const HEAD={
  state:['마음과 몸','오늘 내 마음은 사랑과 미움 사이, 몸은 활력과 피곤 사이 어디쯤인가요?'],
  luck:['오늘의 정렬','오늘 일들이 얼마나 맞아떨어졌나요?'],
  diary:['오늘 일기','오늘 있었던 일이나 마음을 짧게 적어 보세요.'],
  wish:['소원','이루길 원하는 소망과, 일어나지 않길 바라는 우려를 적어 두세요.'],
- analysis:['마음과 정렬','마음 상태에 따라 일들이 어떻게 맞아떨어졌는지 봅니다.']
+ analysis:['돌아보기','하나님 앞에서 한 주를 돌아보고, 마음과 정렬의 흐름도 살펴봅니다.']
 };
 
 /* ---------- 시간 (한국 시간 기준) ---------- */
@@ -181,7 +182,7 @@ function call(name,...args){
 const S={tab:'state',records:[],dbUrl:null,busy:false,pending:{},
  mind:0,body:0,luck:0,
  diary:{tags:new Set(),text:'',luckText:'',badText:'',fk:'luck'},
- hopeKind:'소망',draft:'',prob:50,verseShift:0,prayer:'',review:{grateful:'',distant:'',entrust:''}};
+ hopeKind:'소망',draft:'',prob:50,verseShift:0,revTab:'week',prayer:'',review:{grateful:'',distant:'',entrust:''}};
 
 function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',err?4200:2400);}
 function errMsg(e){return(e&&(e.message||e))||'저장하지 못했습니다. 연결을 확인하고 다시 시도하세요.';}
@@ -367,7 +368,6 @@ function viewDiary(){
  <textarea id="fText" maxlength="150" style="height:88px;font-size:15px" placeholder="${isLuck?'예: 버스를 놓칠 뻔했는데 마침 다음 차가 바로 왔다.':'예: 우산을 두고 와서 비를 맞았다.'}">${esc(isLuck?D.luckText:D.badText)}</textarea>
  </section>
  <button type="button" class="primary" id="saveDiary">저장하기</button>
- ${viewReview()}
  <section class="group"><h2>최근 일기</h2>
  ${recent.length?recent.map(z=>`<article class="card" style="gap:6px">
  <div class="row"><span class="small muted">${esc(fmtDay(dayKey(z.at)))} ${esc(fmtTime(z.at))}</span><button type="button" class="link" data-del="${esc(z.id)}">삭제</button></div>
@@ -410,7 +410,6 @@ function bindReview(){
  document.querySelectorAll('[data-delr]').forEach(b=>b.onclick=async()=>{if(await ask('이번 주 돌아보기를 지우고 다시 쓸까요?','지우기')&&await remove(b.dataset.delr)){toast('지웠어요');render(true);}});
 }
 function bindDiary(){
- bindReview();
  const D=S.diary;
  document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const t=b.dataset.tag;D.tags.has(t)?D.tags.delete(t):D.tags.add(t);render(true);});
  $('#dText').oninput=e=>{D.text=e.target.value;$('#dCount').textContent=D.text.length;};
@@ -476,7 +475,7 @@ function bindWish(){
 }
 
 /* ---------- 화면: 분석 ---------- */
-function viewAnalysis(){
+function viewStats(){
  const M=daily('state','mind'),L=daily('fortune','luck'),t=todayKey();
  const days14=[...Array(14)].map((_,i)=>addDays(t,i-13)),since30=addDays(t,-29);
  const pts=(m)=>{const segs=[];let cur=[];days14.forEach((d,i)=>{if(m[d]!=null)cur.push((24+i*282/13).toFixed(1)+','+(75-m[d]*13));else if(cur.length){segs.push(cur);cur=[];}});if(cur.length)segs.push(cur);return segs;};
@@ -622,9 +621,32 @@ function recoveryAt(day,M){
  const T=Math.max(1,P[P.length-1].t),sy=72/D0;
  return{ok:true,day,half,gamma,r2,showGamma,relapse,nPts:after.length,rate:Math.round(100*(1-P[P.length-1].D/D0)),lastT:P[P.length-1].t,halfY:(82-D0/2*sy).toFixed(1),pts:P.map(p=>(10+p.t/T*296).toFixed(1)+','+(82-p.D*sy).toFixed(1))};
 }
-function bindAnalysis(){
+function bindStats(){
  $('#clearDemo').onclick=async()=>{if(!await ask('예시 데이터를 모두 지우고 빈 상태에서 시작할까요?','지우기'))return;mockDB.length=0;await load();toast('빈 상태로 시작합니다');};
  $('#refillDemo').onclick=async()=>{mockDB.length=0;seedDemo();await load();toast('예시 데이터를 다시 넣었어요');};
+}
+
+/* ---------- 화면: 돌아보기 (한 주 돌아보기 + 마음과 정렬 분석) ---------- */
+function viewWeekWord(){
+ const ws=weekStart(todayKey()),we=addDays(ws,6),ps=ofType('prayer').filter(z=>{const k=dayKey(z.at);return k>=ws&&k<=we;});
+ const byRef=r=>Object.values(VERSES).find(v=>v[1]===r);
+ return `<section class="card" style="gap:12px;background:#FFFDF7;border-color:#F1E3C2">
+ <h2 style="display:flex;align-items:center;gap:6px">${ic('book',18,'#B5751A',2)}이번 주 말씀과 기도 <span class="small muted" style="font-weight:400">${ps.length}개</span></h2>
+ ${ps.length?ps.map(z=>{const v=z.data.verseRef&&byRef(z.data.verseRef);return `<div style="display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid #F1E3C2">
+ <span class="small muted">${esc(fmtDay(dayKey(z.at)))} ${esc(fmtTime(z.at))}</span>
+ ${v?`<p class="verse" style="font-size:15px;line-height:1.75">${esc(v[0])}</p><p class="small" style="margin:0;color:#8A5A12;font-weight:500">${esc(v[1])}</p>`:''}
+ <p style="margin:2px 0 0;font-size:15px;line-height:1.6;white-space:pre-wrap"><span class="small muted">나의 기도 · </span>${esc(z.data.text)}</p></div>`;}).join('')
+ :'<p class="empty" style="padding:0">이번 주에 남긴 기도가 아직 없어요. 상태 화면의 "오늘의 말씀" 아래에서 한 줄 기도를 남길 수 있어요.</p>'}
+ </section>`;
+}
+function viewAnalysis(){
+ const w=S.revTab!=='stats';
+ return `<div class="seg" role="group" aria-label="돌아보기 보기 선택"><button type="button" data-rt="week" aria-pressed="${w}">한 주 돌아보기</button><button type="button" data-rt="stats" aria-pressed="${!w}">마음과 정렬 분석</button></div>
+ ${w?viewWeekWord()+viewReview():viewStats()}`;
+}
+function bindAnalysis(){
+ document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{if(S.revTab===b.dataset.rt)return;S.revTab=b.dataset.rt;render();window.scrollTo(0,0);});
+ if(S.revTab!=='stats')bindReview();else bindStats();
 }
 
 /* ---------- 탭 / 렌더 ---------- */
