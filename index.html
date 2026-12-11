@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하나님과의 경험 체험판</title>
-<meta name="claude:search" content="하나님과의 경험 앱의 체험판입니다. 마음과 몸, 운기를 슬라이더로 기록하고, 감정 태그 일기와 소망·우려 소원을 적고, 운의 분석 그래프를 볼 수 있습니다. 예시 데이터가 들어 있는 모바일 일기 앱 시연 화면입니다.">
+<meta name="claude:search" content="하나님과의 경험 앱의 체험판입니다. 마음과 몸, 운기를 슬라이더로 기록하고, 감정 태그 일기와 소망·우려 소원을 적고, 운의 분석 그래프를 볼 수 있습니다. 마음 상태에 맞는 예수님의 말씀(개역한글)도 보여 줍니다. 예시 데이터가 들어 있는 모바일 일기 앱 시연 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -106,12 +106,13 @@ nav.tabs button[aria-current="page"] span{background:#E7EAF3}
 .modal .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ghost{height:52px;border-radius:14px;border:1px solid #C9CFDB;background:#fff;font-size:16px}
 .danger{height:52px;border-radius:14px;border:0;background:var(--ink);color:#fff;font-size:16px;font-weight:500}
+.verse{margin:0;font-size:17px;line-height:1.85;letter-spacing:-.1px;word-break:keep-all}
 .loading{padding:60px 24px;text-align:center;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="app">
-<p class="banner" id="banner">체험판 · 예시 데이터가 들어 있어요. 직접 눌러 보셔도 되고, 입력한 내용은 어디에도 저장·전송되지 않으며 새로고침하면 처음으로 돌아갑니다.</p>
+<p class="banner" id="banner">체험판 · 가상으로 만든 예시 데이터가 들어 있어요. 직접 눌러 보셔도 되고, 입력한 내용은 어디에도 저장·전송되지 않으며 새로고침하면 처음으로 돌아갑니다.</p>
 <header class="top"><p class="date" id="today"></p><h1 id="title">하나님과의 경험</h1><p class="sub" id="sub"></p></header>
 <main id="view"><div class="loading">기록을 불러오는 중…</div></main>
 </div>
@@ -120,7 +121,7 @@ nav.tabs button[aria-current="page"] span{background:#E7EAF3}
 <div id="modal"></div>
 <script>
 'use strict';
-const VERSION='2.1';
+const VERSION='2.3';
 const ICON={
 pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
 spark:'<path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/>',
@@ -139,7 +140,7 @@ plus:'<path d="M12 5v14M5 12h14"/>'
 const ic=(n,s=20,c='currentColor',w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
-const MIN_N=5,ADV=-3,EPS=0.25,MIN_R2=0.5,RELAPSE=1;
+const MIN_N=5,ADV=-3,EPS=0.25,MIN_R2=0.5,RELAPSE=1,FLOW_DAYS=60,FLOW_LIGHT=10,FLOW_LAGS=8,FLOW_REPS=500,WISH_MIN=3;
 const TAGS_L=['사랑','용서','감사','희망','겸손','평안'],TAGS_D=['미움','분노','질투','낙심','교만','두려움'];
 const TABS=[['state','상태','pulse'],['luck','운기','spark'],['diary','일기','book'],['wish','소원','star'],['analysis','분석','chart']];
 const HEAD={
@@ -180,7 +181,7 @@ function call(name,...args){
 const S={tab:'state',records:[],dbUrl:null,busy:false,pending:{},
  mind:0,body:0,luck:0,
  diary:{tags:new Set(),text:'',luckText:'',badText:'',fk:'luck'},
- hopeKind:'소망',draft:'',prob:50};
+ hopeKind:'소망',draft:'',prob:50,verseShift:0};
 
 function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',err?4200:2400);}
 function errMsg(e){return(e&&(e.message||e))||'저장하지 못했습니다. 연결을 확인하고 다시 시도하세요.';}
@@ -212,6 +213,82 @@ const bodyWord=v=>v>=2?'활력 있음':v<=-2?'피곤함':'보통';
 const bodyChip=v=>v>=2?'background:#FBE1D7;color:#8A2E12':v<=-2?'background:#E7E9EE;color:#3E4553':'background:#F3F5F9;color:#1B2236';
 function lastToday(type){const t=todayKey();return ofType(type).filter(z=>dayKey(z.at)===t).pop();}
 
+/* ---------- 오늘의 말씀 (개역한글, 1961, 저작권 만료) — 예수님의 말씀 중심 ---------- */
+const VERSES={
+ knock:['구하라 그러면 너희에게 주실 것이요 찾으라 그러면 찾을 것이요 문을 두드리라 그러면 너희에게 열릴 것이니','마태복음 7:7'],
+ lightOfWorld:['나는 세상의 빛이니 나를 따르는 자는 어두움에 다니지 아니하고 생명의 빛을 얻으리라','요한복음 8:12'],
+ rest:['수고하고 무거운 짐진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라','마태복음 11:28'],
+ gentle:['나는 마음이 온유하고 겸손하니 나의 멍에를 메고 내게 배우라 그러면 너희 마음이 쉼을 얻으리니','마태복음 11:29'],
+ peace:['평안을 너희에게 끼치노니 곧 나의 평안을 너희에게 주노라 내가 너희에게 주는 것은 세상이 주는 것 같지 아니하니라 너희는 마음에 근심도 말고 두려워하지도 말라','요한복음 14:27'],
+ orphan:['내가 너희를 고아와 같이 버려두지 아니하고 너희에게로 오리라','요한복음 14:18'],
+ overcome:['이것을 너희에게 이름은 너희로 내 안에서 평안을 누리게 하려 함이라 세상에서는 너희가 환난을 당하나 담대하라 내가 세상을 이기었노라','요한복음 16:33'],
+ joy:['지금은 너희가 근심하나 내가 다시 너희를 보리니 너희 마음이 기쁠 것이요 너희 기쁨을 빼앗을 자가 없느니라','요한복음 16:22'],
+ trust:['너희는 마음에 근심하지 말라 하나님을 믿으니 또 나를 믿으라','요한복음 14:1'],
+ onlyBelieve:['두려워 말고 믿기만 하라','마가복음 5:36'],
+ itIsI:['안심하라 내니 두려워 말라','마태복음 14:27'],
+ flock:['적은 무리여 무서워 말라 너희 아버지께서 그 나라를 너희에게 주시기를 기뻐하시느니라','누가복음 12:32'],
+ enemy:['나는 너희에게 이르노니 너희 원수를 사랑하며 너희를 핍박하는 자를 위하여 기도하라','마태복음 5:44'],
+ judge:['비판치 말라 그리하면 너희가 비판을 받지 않을 것이요 정죄하지말라 그리하면 너희가 정죄를 받지 않을 것이요 용서하라 그리하면 너희가 용서를 받을 것이요','누가복음 6:37'],
+ seventy:['네게 이르노니 일곱번 뿐 아니라 일흔번씩 일곱번이라도 할지니라','마태복음 18:22'],
+ forgivePray:['서서 기도할 때에 아무에게나 혐의가 있거든 용서하라 그리하여야 하늘에 계신 너희 아버지도 너희 허물을 사하여 주시리라','마가복음 11:25'],
+ humble:['누구든지 자기를 높이는 자는 낮아지고 누구든지 자기를 낮추는 자는 높아지리라','마태복음 23:12'],
+ newCommand:['새 계명을 너희에게 주노니 서로 사랑하라 내가 너희를 사랑한 것같이 너희도 서로 사랑하라','요한복음 13:34'],
+ myCommand:['내 계명은 곧 내가 너희를 사랑한 것같이 너희도 서로 사랑하라 하는 이것이니라','요한복음 15:12'],
+ yourLight:['너희는 세상의 빛이라 산위에 있는 동네가 숨기우지 못할 것이요 … 이같이 너희 빛을 사람 앞에 비취게 하여 저희로 너희 착한 행실을 보고 하늘에 계신 너희 아버지께 영광을 돌리게 하라','마태복음 5:14, 16'],
+ peacemaker:['화평케 하는 자는 복이 있나니 저희가 하나님의 아들이라 일컬음을 받을 것임이요','마태복음 5:9'],
+ vine:['나는 포도나무요 너희는 가지니 저가 내 안에 내가 저 안에 있으면 이 사람은 과실을 많이 맺나니 나를 떠나서는 너희가 아무 것도 할 수 없음이라','요한복음 15:5'],
+ merciful:['너희 아버지의 자비하심같이 너희도 자비하라','누가복음 6:36'],
+ kingdom:['너희는 먼저 그의 나라와 그의 의를 구하라 그리하면 이 모든 것을 너희에게 더하시리라','마태복음 6:33'],
+ tomorrow:['그러므로 내일 일을 위하여 염려하지 말라 내일 일은 내일 염려할 것이요 한 날 괴로움은 그 날에 족하니라','마태복음 6:34'],
+ canDo:['할 수 있거든이 무슨 말이냐 믿는 자에게는 능치 못할 일이 없느니라','마가복음 9:23'],
+ apart:['너희는 따로 한적한 곳에 와서 잠간 쉬어라','마가복음 6:31'],
+ watch:['시험에 들지 않게 깨어 있어 기도하라 마음에는 원이로되 육신이 약하도다','마태복음 26:41']
+};
+const VERSE_POOLS={
+ dark:['knock','lightOfWorld','rest','orphan','peace'],
+ adversity:['overcome','tomorrow','orphan'],
+ rising:['joy','lightOfWorld'],
+ tired:['rest','apart','watch','gentle'],
+ light:['yourLight','myCommand','peacemaker','vine','merciful'],
+ middle:['kingdom','tomorrow','vine','merciful','newCommand'],
+ 미움:['enemy','judge','newCommand'],분노:['seventy','forgivePray','gentle'],질투:['myCommand','newCommand','merciful'],
+ 낙심:['knock','orphan','canDo'],교만:['humble','gentle'],두려움:['onlyBelieve','itIsI','flock','trust'],
+ start:['lightOfWorld','knock']
+};
+function verseFor(){
+ const M=daily('state','mind'),B=daily('state','body'),L=daily('fortune','luck'),t=todayKey(),last=n=>[...Array(n)].map((_,i)=>addDays(t,-i));
+ const val=(map,days)=>{const v=days.map(d=>map[d]).filter(x=>x!=null);return v.length?avg(v):null;};
+ let m3=val(M,last(3));const prev=val(M,last(7).slice(3)),b3=val(B,last(3));
+ if(m3==null){const k=Object.keys(M).filter(d=>d>=addDays(t,-6)).sort().pop();if(k)m3=M[k];}
+ const tagCount={};ofType('diary').filter(z=>dayKey(z.at)>=addDays(t,-2)).forEach(z=>(z.data.tags||[]).forEach(g=>{if(TAGS_D.includes(g))tagCount[g]=(tagCount[g]||0)+1;}));
+ const darkTag=Object.keys(tagCount).sort((a,b)=>tagCount[b]-tagCount[a]||TAGS_D.indexOf(a)-TAGS_D.indexOf(b))[0];
+ const adversity=last(3).some(d=>L[d]!=null&&L[d]<=ADV);
+ const heavy=last(5).filter(d=>M[d]!=null&&M[d]<=-4).length>=3;
+ const fmt=x=>sgn1(x),josa=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'이':'가';};
+ let pool,why;
+ if(m3==null){pool='start';why='상태를 기록하면 최근 마음과 몸에 맞는 말씀을 골라 드려요.';}
+ else if(adversity){pool='adversity';why='최근 운기가 크게 내려간 날이 있었어요.';}
+ else if(m3<=-2&&darkTag){pool=darkTag;why=`최근 마음이 어둠 쪽(평균 ${fmt(m3)})이고, 일기에 '${darkTag}'${josa(darkTag)} 있었어요.`;}
+ else if(m3<=-2){pool='dark';why=`최근 3일 마음이 어둠 쪽이에요(평균 ${fmt(m3)}).`;}
+ else if(prev!=null&&prev<=-1&&m3-prev>=1.5){pool='rising';why=`마음이 다시 밝아지고 있어요(${fmt(prev)} → ${fmt(m3)}).`;}
+ else if(b3!=null&&b3<=-2){pool='tired';why=`최근 몸이 많이 피곤했어요(평균 ${fmt(b3)}).`;}
+ else if(m3>=2){pool='light';why=`최근 3일 마음이 빛 쪽이에요(평균 ${fmt(m3)}).`;}
+ else if(darkTag){pool=darkTag;why=`최근 일기에 '${darkTag}'${josa(darkTag)} 있었어요.`;}
+ else{pool='middle';why=`최근 마음이 잔잔한 편이에요(평균 ${fmt(m3)}).`;}
+ const keys=VERSE_POOLS[pool],dayNo=['dark','낙심'].includes(pool)?0:Math.floor(Date.parse(t+'T00:00:00Z')/864e5),k=keys[(dayNo+S.verseShift)%keys.length];
+ return{text:VERSES[k][0],ref:VERSES[k][1],why,heavy,many:keys.length>1};
+}
+function viewVerse(){
+ const v=verseFor();
+ return `<section class="card" style="gap:12px;background:#FFFDF7;border-color:#F1E3C2">
+ <div class="row"><h2 style="display:flex;align-items:center;gap:6px">${ic('book',18,'#B5751A',2)}오늘의 말씀</h2>${v.many?'<button type="button" class="link" id="nextVerse">다른 말씀</button>':''}</div>
+ <p class="small muted" style="margin:0">${esc(v.why)}</p>
+ <p class="verse">${esc(v.text)}</p>
+ <p class="small" style="margin:0;color:#8A5A12;font-weight:500">${esc(v.ref)} <span class="muted" style="font-weight:400">· 개역한글</span></p>
+ ${v.heavy?`<div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6">요즘 마음이 많이 어두운 날이 이어졌어요. 혼자 견디지 말고 믿을 만한 사람이나 학생상담센터에 이야기해 보세요. 견디기 힘들 만큼 괴로울 때는 <b>109</b>(자살예방상담전화, 24시간·무료)로 연락할 수 있어요.</div>`:''}
+ </section>`;
+}
+
 /* ---------- 화면: 상태 ---------- */
 function viewState(){
  const last=lastToday('state');
@@ -227,12 +304,14 @@ function viewState(){
  <div class="ends"><span>${ic('bolt',20,'#E0663F',2)}활력 +5</span><span>피곤 −5${ic('zz',20,'#7B8494',2)}</span></div>
  </section>
  <button type="button" class="primary" id="saveState">저장하기</button>
- <p class="hint">${last?`오늘 ${esc(fmtTime(last.at))} 기록 · 마음 ${sgn(last.data.mind)} · 몸 ${sgn(last.data.body)}`:'오늘은 아직 기록하지 않았어요'}</p>`;
+ <p class="hint">${last?`오늘 ${esc(fmtTime(last.at))} 기록 · 마음 ${sgn(last.data.mind)} · 몸 ${sgn(last.data.body)}`:'오늘은 아직 기록하지 않았어요'}</p>
+ ${viewVerse()}`;
 }
 function bindState(){
  const upd=()=>{paintOrb($('#orbM'),S.mind,'#E8A93B','#2E3270');$('#wordM').textContent=mindWord(S.mind);const c=$('#chipB');c.textContent=sgn(S.body)+' · '+bodyWord(S.body);c.style.cssText=bodyChip(S.body);};
  $('#rMind').oninput=e=>{S.mind=Number(e.target.value);upd();};
  $('#rBody').oninput=e=>{S.body=Number(e.target.value);upd();};
+ const nv=$('#nextVerse');if(nv)nv.onclick=()=>{S.verseShift++;render(true);};
  $('#saveState').onclick=async()=>{const o=await save('state','state',{mind:S.mind,body:S.body});if(o){toast('마음 '+sgn(S.mind)+' · 몸 '+sgn(S.body)+' 저장했어요');render();}};
  upd();
 }
@@ -402,10 +481,71 @@ function viewAnalysis(){
  <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:500">우려 · 지켜진 날</span><span class="small muted">등록 ${W.length}개 · 일어난 일 ${W.reduce((s,z)=>s+z.hits,0)}건</span></div>
  <span class="num" style="font-size:22px">${W.reduce((s,z)=>s+z.kept,0)}일</span></div></section>`;
  const tools=`<section class="card" style="gap:8px"><h2>체험판 안내</h2>
- <p class="small muted" style="margin:0">지금 보이는 숫자는 예시 데이터로 계산한 값입니다. 실제 앱에서는 각자의 Google Drive 개인 파일에 기록되고, 관리자는 볼 수 없습니다.</p>
+ <p class="small muted" style="margin:0">지금 보이는 숫자는 기능을 보여 주려고 가상으로 만든 예시 데이터로 계산한 값이며, 실제 연구 결과가 아닙니다. 실제 앱에서는 각자의 Google Drive 개인 파일에 기록되고, 관리자는 볼 수 없습니다.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill" id="clearDemo">예시 데이터 지우고 처음부터</button><button type="button" class="pill" id="refillDemo">예시 데이터 다시 넣기</button></div></section>`;
- return `<p style="margin:0;font-size:13px;color:var(--muted)">${nM+nL?`최근 14일 중 마음 ${nM}일 · 운기 ${nL}일 기록`:''}</p>${chart}${table}${tags}${recCard}${wishCard}
+ return `<p style="margin:0;font-size:13px;color:var(--muted)">${nM+nL?`최근 14일 중 마음 ${nM}일 · 운기 ${nL}일 기록`:''}</p>${chart}${table}${viewFlow(M,L)}${tags}${recCard}${wishCard}${wishFlow(M,L)}
  <p class="small muted" style="margin:0">마음과 운이 함께 움직이는 것은 기록에서 본 관찰일 뿐, 마음이 운을 만든다는 증거는 아닙니다. 회복 속도는 영적 수준이 아닙니다.</p>${tools}`;
+}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function flow(M,L){
+ const both=Object.keys(M).filter(d=>L[d]!=null).length;
+ if(both<FLOW_DAYS)return{state:'need',need:FLOW_DAYS-both,n:both};
+ const mdays=Object.keys(M).sort(),lmean=avg(Object.values(L));
+ const diffs=lightDays=>[...Array(FLOW_LAGS)].map((_,k)=>{const v=lightDays.map(d=>L[addDays(d,k)]).filter(x=>x!=null);return v.length>=MIN_N?avg(v)-lmean:null;});
+ const real=diffs(mdays.filter(d=>M[d]>=2));
+ if(mdays.filter(d=>M[d]>=2).length<FLOW_LIGHT)return{state:'needLight',light:mdays.filter(d=>M[d]>=2).length};
+ const vals=real.filter(x=>x!=null);if(!vals.length)return{state:'needLight',light:0};
+ const best=real.indexOf(Math.max(...vals)),bestV=real[best];
+ const rand=rng(mdays.length*7919+Math.round(lmean*1000)),mv=mdays.map(d=>M[d]),maxes=[];
+ for(let rep=0;rep<FLOW_REPS;rep++){const sh=mv.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]];}
+  const ld=mdays.filter((d,i)=>sh[i]>=2),dd=diffs(ld).filter(x=>x!=null);maxes.push(dd.length?Math.max(...dd):0);}
+ maxes.sort((a,b)=>a-b);const thr=maxes[Math.floor(.95*maxes.length)],p=(maxes.filter(x=>x>=bestV).length+1)/(FLOW_REPS+1);
+ const state=bestV>=thr&&bestV>=0.3?'clear':bestV>0?'blur':'none';
+ return{state,real,best,bestV,thr,p,n:both};
+}
+function viewFlow(M,L){
+ const f=flow(M,L),lag=k=>k===0?'당일':k+'일 뒤',at=k=>k===0?'당일':k+'일째';
+ let body;
+ if(f.state==='need')body=`<p class="empty">마음과 운기를 함께 기록한 날이 ${f.n}일이에요. <b>${f.need}일</b> 더 기록하면 나의 운의 흐름을 볼 수 있어요.</p>`;
+ else if(f.state==='needLight')body=`<p class="empty">빛의 마음(+2 이상)인 날이 ${f.light}일이라 아직 흐름을 잴 수 없어요. ${FLOW_LIGHT}일 이상 필요합니다.</p>`;
+ else{
+  const mx=Math.max(f.thr,...f.real.filter(x=>x!=null).map(Math.abs),0.5),pos=x=>Math.min(50,Math.abs(x)/mx*50);
+  const head=f.state==='clear'?`빛의 마음 뒤 <b>${at(f.best)}</b>에 좋은 운이 가장 많이 정렬되었어요. 평소보다 <b class="num">${sgn1(f.bestV)}</b>, 날짜를 무작위로 섞은 경우의 95%보다 커서 우연으로 보기 어려운 정도예요.`
+   :f.state==='blur'?`${at(f.best)}에 운이 조금 높게 나왔지만(평소보다 ${sgn1(f.bestV)}), 아직 우연과 구별하기 어려워요. 기록이 더 쌓이면 다시 볼게요.`
+   :`지금까지 기록에서는 빛의 마음 뒤에 운이 높아지는 시점이 보이지 않아요. 그래도 사랑은 운과 상관없이 실천할 가치가 있어요.`;
+  body=`<p style="margin:0;font-size:15px;line-height:1.6">${head}</p>
+  <div style="display:flex;flex-direction:column;gap:6px">${f.real.map((v,k)=>`<div style="display:grid;grid-template-columns:52px 1fr 44px;align-items:center;gap:8px;font-size:13px"><span class="muted">${lag(k)}</span>
+  <div style="position:relative;height:14px;background:#EEF1F6;border-radius:4px"><i style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#C9CFDB"></i><i style="position:absolute;left:${50+pos(f.thr)}%;top:-3px;bottom:-3px;border-left:1.5px dashed #9AA3B5"></i>
+  ${v==null?'':`<i style="position:absolute;top:2px;height:10px;border-radius:3px;${v>=0?`left:50%;width:${pos(v)}%`:`left:${50-pos(v)}%;width:${pos(v)}%`};background:${k===f.best&&f.state!=='none'?'#E8A93B':'#B9C0CE'}"></i>`}</div>
+  <span class="num" style="text-align:right">${v==null?'—':sgn1(v)}</span></div>`).join('')}</div>
+  <p class="small muted" style="margin:0">막대: 빛의 마음 뒤 그날의 운 − 평소 운 평균. 점선: 날짜를 ${FLOW_REPS}번 섞었을 때 나오는 최댓값의 95% 선(+${f.thr.toFixed(1)}). 금빛 막대가 점선을 넘어야 '뚜렷함'입니다. 우연 확률 약 ${f.p<0.01?'1% 미만':(f.p*100).toFixed(0)+'%'}.</p>`;
+ }
+ return `<section class="card"><h2>운의 흐름</h2><p class="small muted" style="margin:0">빛의 마음(+2 이상) 뒤 며칠째에 좋은 운이 정렬되는지, 내 기록 전체로 봅니다. <b>체험판의 결과는 기능을 보여 주려고 만든 가상 데이터입니다.</b></p>${body}
+ <p class="small muted" style="margin:0">내 기록에서 보인 패턴이며, 마음이 운을 만든다는 증거는 아닙니다. 좋은 기분이 며칠 이어지면 마음과 운을 함께 후하게 매긴 영향도 섞일 수 있습니다.</p></section>`;
+}
+function wishFlow(M,L){
+ const ups=ofType('hopeUpdate'),t=todayKey(),mAll=avg(Object.values(M));
+ const win=(a,b,map)=>{const v=Object.keys(map).filter(d=>d>=a&&d<=b).map(d=>map[d]);return v.length>=3?avg(v):null;};
+ const g={done:[],wait:[],hit:[],kept:[],pre:[]};
+ ofType('hope').forEach(h=>{const s=dayKey(h.at),u=ups.filter(z=>z.data.link===h.id);
+  if(h.data.kind==='소망'){const d=u.find(z=>z.data.status==='이루어짐'),e=d?dayKey(d.at):t,row={m:win(s,e,M),l:win(s,e,L)};
+   if(row.m!=null)(d?g.done:g.wait).push(row);
+   if(d){const p=win(addDays(e,-7),addDays(e,-1),M);if(p!=null)g.pre.push(p);}}
+  else{const hits=u.filter(z=>z.data.status==='일어남');
+   if(hits.length)hits.forEach(z=>{const e=dayKey(z.at),row={m:win(addDays(e,-7),addDays(e,-1),M),l:win(addDays(e,-7),addDays(e,-1),L)};if(row.m!=null)g.hit.push(row);});
+   else{const row={m:win(s,t,M),l:win(s,t,L)};if(row.m!=null)g.kept.push(row);}}});
+ const cell=(arr,k)=>arr.length>=WISH_MIN?sgn1(avg(arr.map(x=>x[k]).filter(x=>x!=null))):'—';
+ const row=(name,note,arr)=>`<div class="grid4" style="grid-template-columns:1.9fr .6fr .75fr .75fr"><span>${name}<br><span class="small muted">${note}</span></span><span class="r muted">${arr.length}개</span><span class="r num">${cell(arr,'m')}</span><span class="r num">${cell(arr,'l')}</span></div>`;
+ const cmp=(a,b,an,bn)=>{if(a.length<WISH_MIN||b.length<WISH_MIN)return'';const x=avg(a.map(z=>z.m)),y=avg(b.map(z=>z.m)),d=x-y;
+  return `<li>${an} 마음 평균 <b class="num">${sgn1(x)}</b> · ${bn} <b class="num">${sgn1(y)}</b> → ${Math.abs(d)<0.5?'<b>비슷함</b> (차이 0.5점 미만)':d>0?`앞쪽이 <b>${d.toFixed(1)}점 높음</b>`:`앞쪽이 <b>${(-d).toFixed(1)}점 낮음</b>`}</li>`;};
+ const lines=[cmp(g.done,g.wait,'이루어진 소망(기다리는 동안)','아직 기다리는 소망'),cmp(g.kept,g.hit,'지켜진 우려(등록 이후)','일어난 우려(일어나기 전 7일)'),
+  g.pre.length>=WISH_MIN&&mAll!=null?`<li>소망이 이루어지기 전 7일 마음 평균 <b class="num">${sgn1(avg(g.pre))}</b> · 내 평소 마음 <b class="num">${sgn1(mAll)}</b> → ${Math.abs(avg(g.pre)-mAll)<0.5?'<b>비슷함</b>':avg(g.pre)>mAll?`<b>${(avg(g.pre)-mAll).toFixed(1)}점 높음</b>`:`<b>${(mAll-avg(g.pre)).toFixed(1)}점 낮음</b>`}</li>`:''].filter(Boolean);
+ return `<section class="card"><h2>마음·운의 흐름과 소원</h2>
+ <p class="small muted" style="margin:0">소원을 품고 있던 기간의 마음과 운을 비교합니다. 기간 중 마음·운 기록이 3일 이상인 소원만 셉니다.</p>
+ <div class="grid4 h" style="grid-template-columns:1.9fr .6fr .75fr .75fr"><span>소원</span><span class="r">개수</span><span class="r">마음</span><span class="r">운</span></div>
+ ${row('이루어진 소망','등록~이루어진 날',g.done)}${row('기다리는 소망','등록~오늘',g.wait)}${row('지켜진 우려','등록~오늘',g.kept)}${row('일어난 우려','일어나기 전 7일',g.hit)}
+ ${lines.length?`<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${lines.join('')}</ul>`:`<p class="empty" style="padding:0">각 묶음에 소원이 ${WISH_MIN}개 이상 모이면 비교 결과가 나타나요.</p>`}
+ <p class="small muted" style="margin:0">평균은 묶음마다 ${WISH_MIN}개 이상일 때만 표시합니다. 기간의 길이와 시기가 달라 단순 비교이며, 인과가 아닙니다.</p></section>`;
 }
 function calib(H,W){
  const h=H.filter(z=>z.data.probability!=null),w=W.filter(z=>z.data.probability!=null);if(!h.length&&!w.length)return'';
@@ -459,17 +599,20 @@ async function load(){
 $('#today').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date());
 
 function seedDemo(){
- const t=Date.now(),mk=(id,type,daysAgo,data,h)=>{const at=new Date(t-daysAgo*864e5-(h||0)*36e5).toISOString();mockDB.push({id,type,created:at,at,data});};
- const mind=[2,2,3,1,2,2,-3,0,-1,1,2,3,2,2,2,2,1,2,3,2],luck=[1,0,2,1,1,0,-3,-1,0,1,2,2,1,1,0,2,1,1,2,1],body=[1,0,2,-1,1,0,-3,-2,-1,0,1,2,1,0,-1,1,0,1,2,1];
- const tags=[['감사','희망'],['감사','사랑'],['감사','평안'],['사랑','질투'],['감사'],['감사','평안'],['두려움','분노'],['낙심','두려움'],['용서'],['사랑','희망'],['감사','겸손'],['감사','평안'],['사랑'],['감사','희망'],['평안','교만'],['감사'],['사랑','용서'],['감사','희망'],['감사','평안'],['사랑','감사']];
- const n=mind.length;
- for(let i=0;i<n;i++){const d=n-i;mk('s'+i,'state',d,{mind:mind[i],body:body[i]},2);mk('f'+i,'fortune',d,{luck:luck[i]},1);mk('d'+i,'diary',d,{tags:tags[i],text:'',luckText:'',badText:''});}
+ let sd=20261211;const R=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648;};
+ const t=Date.now(),mk=(id,type,ago,data,h)=>{const at=new Date(t-ago*864e5-(h||0)*36e5).toISOString();mockDB.push({id,type,created:at,at,data});};
+ const n=90,mind=[];let m=1;for(let i=0;i<n;i++){m=Math.max(-5,Math.min(5,Math.round(0.5*m+R()*6-2)));mind.push(m);}
+ mind[60]=-3;
+ const L=['사랑','용서','감사','희망','겸손','평안'],D=['미움','분노','질투','낙심','교만','두려움'];
+ for(let i=0;i<n;i++){const ago=n-i,base=i>=3?0.5*mind[i-3]:0,luck=i===60?-4:Math.max(-5,Math.min(5,Math.round(base+R()*5-2.2)));
+  mk('s'+i,'state',ago,{mind:mind[i],body:Math.max(-5,Math.min(5,Math.round(mind[i]*0.5+R()*4-2)))},3);mk('f'+i,'fortune',ago,{luck},2);
+  const tags=[];const pick=a=>tags.push(a[Math.floor(R()*a.length)]);if(mind[i]>=1){pick(L);if(R()<.5)pick(L);}else if(mind[i]<=-1){pick(D);if(R()<.4)pick(L);}else pick(R()<.6?L:D);
+  mk('d'+i,'diary',ago,{tags:[...new Set(tags)],text:'',luckText:'',badText:''},1);}
  mk('d-ex','diary',1,{tags:['사랑','감사'],text:'(예시) 조별 과제에서 친구가 늦게 와서 화가 났지만, 사정을 듣고 먼저 웃으며 넘겼다.',luckText:'(예시) 비가 오기 직전에 버스가 바로 왔다.',badText:''});
- mk('h1','hope',40,{kind:'소망',title:'(예시) 오래 연락이 끊긴 친구와 화해하기',probability:30});mk('h1u','hopeUpdate',14,{link:'h1',status:'이루어짐'});
- mk('h2','hope',21,{kind:'소망',title:'(예시) 가족 모두 건강하게 한 해 보내기',probability:80});
- mk('h3','hope',7,{kind:'소망',title:'(예시) 다음 학기 장학금 받기',probability:50});
- mk('w1','hope',12,{kind:'우려',title:'(예시) 발표 날 긴장해서 말을 잇지 못하는 일',probability:40});
- for(let k=11;k>=1;k--)mk('w1u'+k,'hopeUpdate',k,{link:'w1',status:'지켜짐'});
+ [['(예시) 오래 연락이 끊긴 친구와 화해하기',30,70,40],['(예시) 동아리 공연 무사히 마치기',70,60,35],['(예시) 아르바이트 자리 구하기',50,45,20],['(예시) 가족 모두 건강하게 한 해 보내기',80,40,0],['(예시) 다음 학기 장학금 받기',50,25,0],['(예시) 토익 800점 넘기기',40,20,0]]
+  .forEach(([title,p,a,b],i)=>{mk('h'+i,'hope',a,{kind:'소망',title,probability:p});if(b)mk('hu'+i,'hopeUpdate',b,{link:'h'+i,status:'이루어짐'});});
+ [['(예시) 발표 날 긴장해서 말을 잇지 못하는 일',40,30,[]],['(예시) 시험 기간에 몸살이 나는 일',30,50,[33]],['(예시) 휴대폰을 잃어버리는 일',10,45,[]],['(예시) 지각해서 수업을 놓치는 일',30,60,[52,18]]]
+  .forEach(([title,p,a,hits],i)=>{mk('w'+i,'hope',a,{kind:'우려',title,probability:p});for(let k=a-1;k>=1;k--){if(hits.includes(k))mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'일어남'});else if(R()<.7)mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'지켜짐'});}});
 }
 seedDemo();
 renderNav();load();
