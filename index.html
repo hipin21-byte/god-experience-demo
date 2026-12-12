@@ -908,10 +908,10 @@ function seedDemo(){
   mk('s'+i,'state',ago,{mind:mind[i],body:Math.max(-5,Math.min(5,Math.round(mind[i]*0.5+R()*4-2)))},3);mk('f'+i,'fortune',ago,{luck},2);
   const tags=[];const pick=a=>tags.push(a[Math.floor(R()*a.length)]);if(mind[i]>=1){pick(L);if(R()<.5)pick(L);}else if(mind[i]<=-1){pick(D);if(R()<.4)pick(L);}else pick(R()<.6?L:D);
   mk('d'+i,'diary',ago,{tags:[...new Set(tags)],text:'',luckText:'',badText:''},1);}
- mk('d-ex','diary',1,{tags:['사랑','감사'],text:'(예시) 조별 과제에서 친구가 늦게 와서 화가 났지만, 사정을 듣고 먼저 웃으며 넘겼다.',luckText:'(예시) 비가 오기 직전에 버스가 바로 왔다.',badText:''});
- [['(예시) 오래 연락이 끊긴 친구와 화해하기',30,70,40],['(예시) 동아리 공연 무사히 마치기',70,60,35],['(예시) 아르바이트 자리 구하기',50,45,20],['(예시) 가족 모두 건강하게 한 해 보내기',80,40,0],['(예시) 다음 학기 장학금 받기',50,25,0],['(예시) 토익 800점 넘기기',40,20,0]]
+ mk('d-ex','diary',1,{tags:['사랑','감사'],text:'(예시) 회의에 동료가 늦게 와서 화가 났지만, 사정을 듣고 먼저 웃으며 넘겼다.',luckText:'(예시) 비가 오기 직전에 버스가 바로 왔다.',badText:''});
+ [['(예시) 오래 연락이 끊긴 친구와 화해하기',30,70,40],['(예시) 맡은 프로젝트 무사히 마치기',70,60,35],['(예시) 원하는 곳으로 이직하기',50,45,20],['(예시) 가족 모두 건강하게 한 해 보내기',80,40,0],['(예시) 연말 평가에서 좋은 결과 받기',50,25,0],['(예시) 자격증 시험 합격하기',40,20,0]]
   .forEach(([title,p,a,b],i)=>{mk('h'+i,'hope',a,{kind:'소망',title,probability:p});if(b)mk('hu'+i,'hopeUpdate',b,{link:'h'+i,status:'이루어짐'});});
- [['(예시) 발표 날 긴장해서 말을 잇지 못하는 일',40,30,[]],['(예시) 시험 기간에 몸살이 나는 일',30,50,[33]],['(예시) 휴대폰을 잃어버리는 일',10,45,[]],['(예시) 지각해서 수업을 놓치는 일',30,60,[52,18]]]
+ [['(예시) 발표 날 긴장해서 말을 잇지 못하는 일',40,30,[]],['(예시) 마감 주간에 몸살이 나는 일',30,50,[33]],['(예시) 휴대폰을 잃어버리는 일',10,45,[]],['(예시) 늦잠을 자서 중요한 회의에 늦는 일',30,60,[52,18]]]
   .forEach(([title,p,a,hits],i)=>{mk('w'+i,'hope',a,{kind:'우려',title,probability:p});for(let k=a-1;k>=1;k--){if(hits.includes(k))mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'일어남'});else if(R()<.7)mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'지켜짐'});}});
  {const kd=ago=>new Date(t-ago*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),fd=i=>new Date(mockDB.find(z=>z.id==='f'+i).at).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
   mk('rs1','response',30,{day:fd(60),choices:['아직 받아들이기 어렵다'],text:'(예시) 준비한 발표가 취소되어 억울했다.'},0.5);
@@ -923,16 +923,16 @@ function seedDemo(){
  mk('p2','prayer',1,{text:'(예시) 오늘 만난 사람들에게 따뜻하게 대하게 하소서.',verseRef:'요한복음 15:12'});
  mk('en1','entrust',20,{link:'w0',hold:'(예시) 실수하지 않고 완벽해 보이고 싶은 마음',can:'(예시) 세 번 소리 내어 연습하기',cannot:'(예시) 듣는 사람들의 반응',give:'(예시) 긴장하는 마음과 발표 결과'});
  mk('ea1','entrustUpdate',12,{link:'en1',after:'(예시) 결과는 모르지만 전날 잠은 잘 잤다.'});
- {const IN=['(예시) 상황은 그대로인데 그 친구를 덜 미워하게 됐다','(예시) 결과는 같은데 마음이 덜 조급했다','(예시) 엄마에게 먼저 연락하고 싶어졌다','(예시) 비교하는 마음이 조금 줄었다'];
+ {const IN=['(예시) 상황은 그대로인데 그 동료를 덜 미워하게 됐다','(예시) 결과는 같은데 마음이 덜 조급했다','(예시) 부모님께 먼저 연락하고 싶어졌다','(예시) 비교하는 마음이 조금 줄었다'];
   mockDB.filter(z=>z.type==='diary').forEach(z=>{if(R()<.3)z.data.inner=IN[Math.floor(R()*IN.length)];});
-  mk('lv1','love',9,{who:'(예시) 같은 조 친구',gave:'(예시) 밀린 과제 자료를 같이 정리해 주었다',need:'(예시) 혼자 다 떠안은 느낌',expect:'기대하지 않음',reaction:'(예시) 고맙다며 웃었다',change:'(예시) 먼저 인사하게 되었다',chance:'(예시) 함께 스터디를 하자는 제안을 받았다',heart:''});
+  mk('lv1','love',9,{who:'(예시) 같은 팀 동료',gave:'(예시) 바쁜 동료의 업무 자료를 같이 정리해 주었다',need:'(예시) 혼자 다 떠안은 느낌',expect:'기대하지 않음',reaction:'(예시) 고맙다며 웃었다',change:'(예시) 먼저 인사하게 되었다',chance:'(예시) 함께 새 프로젝트를 해 보자는 제안을 받았다',heart:''});
   mk('lv2','love',2,{who:'(예시) 어머니',gave:'(예시) 퇴근길에 전화로 안부를 물었다',need:'',expect:'',reaction:'(예시) 오래 이야기하셨다',change:'',chance:'',heart:'(예시) 부담이 아니라 기쁨이었다'});
-  mk('lv3','love',1,{who:'(예시) 아르바이트 동료',gave:'(예시) 마감 정리를 대신 맡아 주었다',need:'',expect:'모르겠음',reaction:'',change:'',chance:'(예시) 다음 달 근무를 함께 맞추자는 말을 들었다',heart:''});
+  mk('lv3','love',1,{who:'(예시) 옆 부서 동료',gave:'(예시) 마감 정리를 대신 맡아 주었다',need:'',expect:'모르겠음',reaction:'',change:'',chance:'(예시) 다음 달 행사를 함께 준비하자는 말을 들었다',heart:''});
   const adv=[...Array(n).keys()].filter(i=>i>=n-30&&mockDB.find(z=>z.id==='f'+i).data.luck<=-3).pop();
   if(adv!=null){const gd=new Date(mockDB.find(z=>z.id==='f'+adv).at).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
    mk('gr1','growth',Math.max(0.1,(n-adv)-3),{day:gd,letgo:'(예시) 내 수고를 알아 달라는 마음',verse:'마태복음 11:28',met:'(예시) 기도하다가 이상하게 마음이 잠잠해졌다',change:'(예시) 탓하기 전에 먼저 물어보게 되었다'});}}
  {const t0=new Date();const k=t0.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});const dd=new Date(k+'T00:00:00Z').getUTCDay();const mon=new Date(Date.parse(k+'T00:00:00Z')-((dd+6)%7)*864e5-7*864e5).toISOString().slice(0,10);
-  mk('r1','review',Math.max(1,((dd+6)%7)+1),{week:mon,grateful:'(예시) 조별 과제가 끝나고 서로 고맙다고 말했던 순간',distant:'(예시) 아르바이트에서 억울한 일을 겪은 밤',entrust:'(예시) 다음 주 발표',community:'(예시) 셀 모임에서 서로의 기도 제목을 나누고 함께 기도했다'});}
+  mk('r1','review',Math.max(1,((dd+6)%7)+1),{week:mon,grateful:'(예시) 큰 업무를 마치고 팀원들과 서로 고맙다고 말했던 순간',distant:'(예시) 직장에서 억울한 일을 겪은 밤',entrust:'(예시) 다음 주 발표',community:'(예시) 셀 모임에서 서로의 기도 제목을 나누고 함께 기도했다'});}
 }
 seedDemo();
 renderNav();load();
