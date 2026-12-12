@@ -326,7 +326,7 @@ function viewVerse(){
  <button type="button" class="pill" id="savePrayer" style="align-self:flex-end;background:#FCE7B8;color:#6B4206;border:0;font-weight:700">기도 남기기</button>
  ${todayPrayers().map(z=>`<div style="display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.6"><span style="flex:none;margin-top:3px">${ic('spark',14,'#B5751A',2)}</span><span style="flex:1;white-space:pre-wrap">${esc(z.data.text)}<br><span class="small muted">${esc(fmtTime(z.at))}${z.data.verseRef?' · '+esc(z.data.verseRef):''}</span></span><button type="button" class="link" data-delp="${esc(z.id)}">삭제</button></div>`).join('')}
  </div>
- ${v.heavy?`<div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6">요즘 마음이 많이 어두운 날이 이어졌어요. 혼자 견디지 말고 믿을 만한 사람이나 학생상담센터에 이야기해 보세요. 견디기 힘들 만큼 괴로울 때는 <b>109</b>(자살예방상담전화, 24시간·무료)로 연락할 수 있어요.</div>`:''}
+ ${v.heavy?`<div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6">요즘 마음이 많이 어두운 날이 이어졌어요. 혼자 견디지 말고 믿을 만한 사람이나 전문 상담기관에 이야기해 보세요. 견디기 힘들 만큼 괴로울 때는 <b>109</b>(자살예방상담전화, 24시간·무료)로 연락할 수 있어요.</div>`:''}
  </section>`;
 }
 
@@ -486,8 +486,8 @@ function viewLove(){
  return `<section class="group"><h2>${ic('sun',18,'#C98A1E',2.2)}이웃 사랑 실천</h2>
  <section class="card" style="gap:6px">
  <label class="f" for="lvWho" style="font-size:13px">누구에게</label>
- <input type="text" id="lvWho" maxlength="20" value="${esc(V.who)}" placeholder="예: 같은 조 친구 (이름 대신 별칭이나 관계)">
- ${inp('lvGave','내가 한 일','예: 밀린 과제 자료를 같이 정리해 주었다.',V.gave,150,64)}
+ <input type="text" id="lvWho" maxlength="20" value="${esc(V.who)}" placeholder="예: 같은 팀 동료 (이름 대신 별칭이나 관계)">
+ ${inp('lvGave','내가 한 일','예: 바쁜 동료의 업무 자료를 같이 정리해 주었다.',V.gave,150,64)}
  <details${V.more?' open':''} id="lvMore"><summary class="small muted" style="cursor:pointer;min-height:40px;display:flex;align-items:center">더 적기 (선택) · 상대의 필요, 대가 기대, 반응, 관계의 변화, 뜻밖의 기회, 내 마음</summary>
  <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
  ${inp('lvNeed','상대에게 필요했던 것','예: 혼자라는 느낌',V.need,150)}
@@ -495,7 +495,7 @@ function viewLove(){
  <div class="resps">${EXPECTS.map(e=>`<button type="button" class="tag rp${V.expect===e?' on':''}" data-exp="${e}" aria-pressed="${V.expect===e}">${e}</button>`).join('')}</div>
  ${inp('lvReact','상대의 반응','예: 고맙다며 웃었다',V.reaction,150)}
  ${inp('lvChange','관계의 변화','예: 먼저 인사하게 되었다',V.change,150)}
- ${inp('lvChance','뜻밖의 기회','예: 함께 스터디를 하자는 제안을 받았다',V.chance,150)}
+ ${inp('lvChance','뜻밖의 기회','예: 함께 새 프로젝트를 해 보자는 제안을 받았다',V.chance,150)}
  ${inp('lvHeart','내 마음의 변화','예: 부담이 아니라 기쁨이었다',V.heart,150)}
  </div></details>
  <p class="small muted" style="margin:4px 0 0">사랑은 기회를 얻는 수단이 아니에요. 뜻밖의 기회는 목록으로만 돌아보고, 점수나 계산에는 쓰지 않습니다.</p>
@@ -525,8 +525,8 @@ function viewReview(){
  <h2 style="display:flex;align-items:center;gap:6px">${ic('moon',18,'#2E3270',2)}한 주 돌아보기 <span class="small muted" style="font-weight:400">${esc(fmtDay(ws))} ~ ${esc(fmtDay(we))}</span></h2>
  ${aid}
  ${mine?`${show(mine)}<div style="text-align:right"><button type="button" class="link" data-sharer="${esc(mine.id)}">골라서 나누기</button> · <button type="button" class="link" data-delr="${esc(mine.id)}">지우고 다시 쓰기</button></div>`:
- `${field('rvG','이번 주 가장 감사했던 순간','예: 힘든 과제 중에 친구가 먼저 도와주었다.',R.grateful,500)}
- ${field('rvD','하나님이 멀게 느껴졌던 순간','예: 시험 결과를 보고 기도가 나오지 않았다.',R.distant,500)}
+ `${field('rvG','이번 주 가장 감사했던 순간','예: 벅찬 업무 중에 동료가 먼저 도와주었다.',R.grateful,500)}
+ ${field('rvD','하나님이 멀게 느껴졌던 순간','예: 기대했던 면접·평가 결과를 보고 기도가 나오지 않았다.',R.distant,500)}
  ${field('rvE','다음 주 하나님께 맡길 것 (선택)','예: 발표 준비와 긴장하는 마음',R.entrust,300)}
  ${field('rvC','공동체 안에서 경험한 사랑·화해 (선택)','예: 셀 모임에서 서로를 위해 기도했다.',R.community,300)}
  <button type="button" class="primary" id="saveReview" style="height:52px;font-size:16px">이번 주 돌아보기 저장</button>`}
@@ -627,7 +627,7 @@ function viewWish(){
  <input type="range" class="${isH?'r-ph':'r-pw'}" id="wProb" min="0" max="100" step="5" value="${S.prob}" aria-valuetext="${S.prob}퍼센트">
  <div class="ends small muted" style="font-weight:400"><span>0% 거의 없음</span><span>50%</span><span>100% 확실</span></div></div>
  <div class="addrow"><label for="wText" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">새 ${S.hopeKind}</label>
- <input type="text" id="wText" maxlength="200" value="${esc(S.draft)}" placeholder="${isH?'예: 내년에 장학금 받기':'예: 시험을 망쳐 유급하는 일'}">
+ <input type="text" id="wText" maxlength="200" value="${esc(S.draft)}" placeholder="${isH?'예: 원하는 곳으로 이직·취업하기':'예: 중요한 업무·면접에서 크게 실수하는 일'}">
  <button type="button" class="iconbtn" id="addWish" aria-label="${S.hopeKind} 추가">${ic('plus',22,'#FFFFFF',2.2)}</button></div></div>
  ${group(H,'소망 · 이루길 원하는 것','star','#B5751A')}
  ${group(W,'우려 · 일어나지 않길 바라는 것','shield','#2E3270')}`;
