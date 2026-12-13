@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하나님과의 경험 체험판</title>
@@ -131,7 +132,11 @@ nav.tabs button[aria-current="page"] span{background:#E7EAF3}
 <div id="modal"></div>
 <script>
 'use strict';
-const VERSION='3.1.1';
+const VERSION='3.2.1';
+/* 실현 예상 기간(일). 마감일 = 등록일 + n일(등록일 포함 n+1일). -1은 '1년 이상'(마감일 없음). 0·7은 V3.2 예전 기록용. */
+const PERIOD_OPTS=[15,30,90,180,365,-1],DEADLINE_DAYS=[0,7,15,30,90,180,365];
+const periodLabel=n=>({0:'당일',7:'7일 이내',15:'15일 이내',30:'한달 이내',90:'3달 이내',180:'6개월 이내',365:'1년 이내','-1':'1년 이상'})[n]||n+'일';
+const outcomeDay=z=>z.data.eventDay||dayKey(z.at);
 const ICON={
 pulse:'<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
 spark:'<path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1z"/>',
@@ -185,7 +190,7 @@ const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 const mockDB=[];
 const mock={
  getData:()=>({version:VERSION,records:mockDB.slice(),dbUrl:null}),
- saveRecord:r=>{const e=mockDB.find(z=>z.id===r.requestId);if(e)return e;const o={id:r.requestId,type:r.type,created:new Date().toISOString(),at:r.at,data:JSON.parse(JSON.stringify(r.data))};mockDB.push(o);return o;},
+ saveRecord:r=>{const e=mockDB.find(z=>z.id===r.requestId);if(e)return e;if(r.type==='hopeUpdate'){const a=mockDB.find(z=>z.id===r.data.link&&z.type==='hope'),ups=mockDB.filter(z=>z.type==='hopeUpdate'&&z.data.link===r.data.link),st=r.data.status,day=r.data.eventDay||dayKey(r.at);if(!a||ups.some(z=>['이루어짐','관찰 종료','철회'].includes(z.data.status)))throw new Error('이미 종료되었거나 원본이 없습니다.');if(a.data.kind==='우려'&&['지켜짐','일어남'].includes(st)&&ups.some(z=>['지켜짐','일어남'].includes(z.data.status)&&outcomeDay(z)===day))throw new Error('이 날은 이미 확인했습니다.');if(st==='관찰 종료'&&(!DEADLINE_DAYS.includes(a.data.periodDays)||day<=addDays(dayKey(a.at),a.data.periodDays)))throw new Error('예상 기간이 지난 뒤 종료해 주세요.');}const o={id:r.requestId,type:r.type,created:new Date().toISOString(),at:r.at,data:JSON.parse(JSON.stringify(r.data))};mockDB.push(o);return o;},
  deleteRecord:id=>{const ids=new Set([id]);let ch=true;while(ch){ch=false;mockDB.forEach(z=>{if(z.data.link&&ids.has(z.data.link)&&!ids.has(z.id)){ids.add(z.id);ch=true;}});}for(let i=mockDB.length-1;i>=0;i--)if(ids.has(mockDB[i].id))mockDB.splice(i,1);return[...ids];}
 };
 function call(name,...args){
@@ -197,7 +202,7 @@ function call(name,...args){
 const S={tab:'state',records:[],dbUrl:null,busy:false,pending:{},
  mind:0,body:0,luck:0,
  diary:{tags:new Set(),text:'',inner:'',gapKind:'',gap:''},
- hopeKind:'소망',draft:'',feelYes:'',feelNo:'',prob:50,verseShift:0,revTab:'week',prayer:'',review:{grateful:'',distant:'',entrust:'',community:'',leak:'',oldself:'',learn:'',more:false},
+ hopeKind:'소망',draft:'',feelYes:'',feelNo:'',prob:50,probSet:false,need:null,fear:null,period:null,verseShift:0,revTab:'week',prayer:'',review:{grateful:'',distant:'',entrust:'',community:'',leak:'',oldself:'',learn:'',more:false},
  love:{who:'',gave:'',need:'',expect:'',reaction:'',change:'',chance:'',heart:'',more:false},growFor:null,grow:{letgo:'',verse:'',met:'',change:''},innerOpen:false,
  resp:{k:'luck',luck:emptyResp(),bad:emptyResp()},later:{day:null,choices:new Set(),text:''},entFor:null,ent:{hold:'',can:'',cannot:'',give:'',needs:new Set()},aftFor:null,aftText:'',flowOpen:false};
 
@@ -250,6 +255,7 @@ const luckWord=v=>v>=2?'일들이 잘 맞아떨어진 날':v<=-2?'일들이 어�
 const bodyWord=v=>v>=2?'활력 있음':v<=-2?'피곤함':'보통';
 const bodyChip=v=>v>=2?'background:#FBE1D7;color:#8A2E12':v<=-2?'background:#E7E9EE;color:#3E4553':'background:#F3F5F9;color:#1B2236';
 function lastToday(type){const t=todayKey();return ofType(type).filter(z=>dayKey(z.at)===t).pop();}
+
 
 /* ---------- 오늘의 말씀 (개역한글, 1961, 저작권 만료) — 예수님의 말씀 중심 ---------- */
 const VERSES={
@@ -473,7 +479,7 @@ function viewDiary(){
  <textarea id="dText" maxlength="300" style="height:140px" placeholder="있었던 일을 있는 그대로 적어 보세요. 미움이나 질투가 든 순간도 괜찮아요.">${esc(D.text)}</textarea>
  <div class="small muted" style="align-self:flex-end"><span id="dCount">${D.text.length}</span> / 300자</div>
  <label class="f" for="iText" style="margin-top:4px">하나님이 깨닫게 하신 것 <span class="muted" style="font-weight:400">· 선택</span></label>
- <p class="small muted" style="margin:-4px 0 0">겉으로는 그대로지만, 오늘 새롭게 깨닫게 된 것이 있나요?</p>
+ <p class="small muted" style="margin:-4px 0 0">오늘 깨닫게 된 것이 있나요?</p>
  <textarea id="iText" maxlength="150" style="height:72px;font-size:15px" placeholder="예: 그 사람도 나만큼 힘들었다는 걸 알게 되었다.">${esc(D.inner)}</textarea>
  <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:#FBF6EC;border-radius:12px">
  <span class="small" style="font-weight:500">이 깨달음을 위해 낼 작은 틈 <span class="muted" style="font-weight:400">· 선택</span></span>
@@ -600,15 +606,23 @@ function bindDiary(){
 }
 
 /* ---------- 화면: 소원 ---------- */
+/* V3.2: 날짜는 KST 달력일 기준. 원본 at은 입력 시각으로 보존한다. */
+function askEventDay(h,st){
+ return new Promise(res=>{const m=$('#modal'),min=dayKey(h.at),max=todayKey();
+ m.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="실제 사건 발생일"><div class="sheet"><p>${st==='이루어짐'?'소망이 실제로 이루어진 날':'우려했던 일이 실제로 일어난 날'}</p><label class="f" for="eventDay">실제 발생일</label><input type="date" id="eventDay" min="${min}" max="${max}" value="${max}" style="font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px"><p class="small muted" style="font-size:13px">소원을 등록한 날부터 오늘까지 선택할 수 있어요. 우려는 같은 날 한 번만 확인합니다.</p><div class="btns"><button type="button" class="ghost" data-a="no">취소</button><button type="button" class="danger" data-a="yes">기록하기</button></div></div></div>`;
+ const finish=v=>{m.innerHTML='';res(v);};m.querySelector('[data-a=no]').onclick=()=>finish(null);m.querySelector('.modal').onclick=e=>{if(e.target.classList.contains('modal'))finish(null);};m.querySelector('[data-a=yes]').onclick=()=>{const d=m.querySelector('#eventDay').value;if(!d||d<min||d>max){toast('발생일을 확인해 주세요.',true);return;}finish(d);};m.querySelector('#eventDay').focus();});
+}
 function hopes(){
  const ups=ofType('hopeUpdate'),t=todayKey(),ens=ofType('entrust'),afs=ofType('entrustUpdate');
  return ofType('hope').slice().reverse().map(h=>{
   const u=ups.filter(z=>z.data.link===h.id),start=dayKey(h.at),en=ens.find(z=>z.data.link===h.id);
-  h={...h,en,afters:en?afs.filter(z=>z.data.link===en.id):[]};
+  const close=u.find(z=>['관찰 종료','철회'].includes(z.data.status));
+  const deadline=DEADLINE_DAYS.includes(h.data.periodDays)?addDays(start,h.data.periodDays):null;
+  h={...h,en,close,deadline,afters:en?afs.filter(z=>z.data.link===en.id):[]};
   if(h.data.kind==='소망'){const done=u.find(z=>z.data.status==='이루어짐');
-   return{...h,done,days:done?dayDiff(start,dayKey(done.at)):dayDiff(start,t)};}
-  const lastHit=u.filter(z=>z.data.status==='일어남').pop(),after=lastHit?u.filter(z=>z.at>lastHit.at):u;
-  return{...h,kept:after.filter(z=>z.data.status==='지켜짐').length,todayUp:u.find(z=>dayKey(z.at)===t),lastHit,hits:u.filter(z=>z.data.status==='일어남').length};
+   return{...h,done,days:dayDiff(start,done?outcomeDay(done):close?dayKey(close.at):t)};}
+  const hits=u.filter(z=>z.data.status==='일어남').sort((a,b)=>outcomeDay(a).localeCompare(outcomeDay(b))||byTime(a,b)),lastHit=hits[hits.length-1],after=lastHit?u.filter(z=>outcomeDay(z)>outcomeDay(lastHit)):u;
+  return{...h,kept:after.filter(z=>z.data.status==='지켜짐').length,todayUp:u.find(z=>['일어남','지켜짐'].includes(z.data.status)&&outcomeDay(z)===t),lastHit,firstHit:hits[0],hits:hits.length,checks:u.filter(z=>['일어남','지켜짐'].includes(z.data.status)).sort((a,b)=>outcomeDay(b).localeCompare(outcomeDay(a))||byTime(b,a))};
  });
 }
 function entrustBlock(z){
@@ -646,21 +660,35 @@ function feelBlock(z){
  ${d.feelNo?`<p style="margin:0"><span class="small muted">${no} · </span>${esc(d.feelNo)}</p>`:''}
  </div></details>`;
 }
+function researchMeta(z){const d=z.data,v=d.kind==='소망'?d.necessity:d.fear,parts=[];
+ if(v!=null)parts.push((d.kind==='소망'?'필요성 ':'두려움 ')+v+'/100');
+ if(z.deadline)parts.push('예상 기간 '+periodLabel(d.periodDays)+' · '+fmtDay(z.deadline)+'까지');else if(d.periodDays===-1)parts.push('예상 기간 1년 이상');
+ return parts.length?`<p class="small muted" style="margin:0">${esc(parts.join(' · '))}</p>`:'';
+}
+function closeBlock(z){
+ if(z.close)return `<div class="row"><span class="small muted">${z.close.data.status==='철회'?'철회됨':z.data.kind==='소망'?'미실현 · 관찰 종료':'관찰 종료'}</span><button type="button" class="link" data-undo="${esc(z.close.id)}">종료 취소</button></div>`;
+ if(z.done)return '';
+ const can=z.deadline&&todayKey()>z.deadline;
+ return `<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">${can?`<button type="button" class="link" data-close="${esc(z.id)}" data-close-st="관찰 종료">관찰 종료 확인</button>`:''}<button type="button" class="link" data-close="${esc(z.id)}" data-close-st="철회">관찰 중단·철회</button></div>`;
+}
 function viewWish(){
  const all=hopes(),H=all.filter(z=>z.data.kind==='소망'),W=all.filter(z=>z.data.kind==='우려'),isH=S.hopeKind==='소망';
  const card=(z)=>{
   if(z.data.kind==='소망')return `<article class="item"><span class="ic" style="background:#FDF1D6">${ic('star',20,'#B5751A',2)}</span><div class="body">
   <p class="t">${esc(z.data.title)}</p>
-  <div class="row"><span class="small muted">${z.done?(z.days?`${z.days}일 만에 이루어짐`:'등록한 날 이루어짐'):(z.days?`품은 지 ${z.days}일째`:'오늘 품은 소망')}${z.data.probability!=null?` · 예상 ${z.data.probability}%`:''}</span>
-  ${z.done?`<button type="button" class="pill done-h" data-undo="${esc(z.done.id)}">${ic('check',16,'#6B4206',2.4)}이루어짐</button>`:`<button type="button" class="pill" data-up="${esc(z.id)}" data-st="이루어짐">이루어졌어요</button>`}</div>
+  <div class="row"><span class="small muted">${z.done?(z.days?`${z.days}일 만에 이루어짐`:'등록한 날 이루어짐'):(z.close?`${z.days}일 관찰`:(z.days?`품은 지 ${z.days}일째`:'오늘 품은 소망'))}${z.data.probability!=null?` · 예상 ${z.data.probability}%`:''}</span>
+  ${z.done?`<button type="button" class="pill done-h" data-undo="${esc(z.done.id)}">${ic('check',16,'#6B4206',2.4)}이루어짐</button>`:z.close?'':`<button type="button" class="pill" data-up="${esc(z.id)}" data-st="이루어짐">이루어졌어요</button>`}</div>
+  ${researchMeta(z)}${closeBlock(z)}
   ${feelBlock(z)}
   ${entrustBlock(z)}
   <div style="text-align:right">${z.en||S.entFor===z.id?'':`<button type="button" class="link" data-ent="${esc(z.id)}">하나님께 맡기기</button> · `}<button type="button" class="link" data-delh="${esc(z.id)}">삭제</button></div></div></article>`;
   return `<article class="item"><span class="ic" style="background:#E9EAF7">${ic('shield',20,'#2E3270',2)}</span><div class="body">
   <p class="t">${esc(z.data.title)}</p>
   <div class="row"><span class="small muted" style="display:flex;align-items:baseline;gap:4px">지켜진 날 <b class="num" style="font-size:20px;color:var(--ink)">${z.kept}</b>일</span>
-  ${z.todayUp?`<button type="button" class="pill done-w" data-undo="${esc(z.todayUp.id)}">${ic('check',16,'#2E3270',2.4)}${z.todayUp.data.status==='일어남'?'오늘 일어남':'오늘 확인함'}</button>`:`<button type="button" class="pill" data-up="${esc(z.id)}" data-st="지켜짐">오늘도 지켜졌어요</button>`}</div>
-  <div class="row"><span class="small muted">${[z.data.probability!=null?`예상 ${z.data.probability}%`:'',z.lastHit?`최근 일어난 날 ${esc(fmtDay(dayKey(z.lastHit.at)))}`:''].filter(Boolean).join(' · ')}</span><span>${z.todayUp?'':`<button type="button" class="link" data-up="${esc(z.id)}" data-st="일어남">일어났어요</button> · `}<button type="button" class="link" data-delh="${esc(z.id)}">삭제</button></span></div>
+  ${z.close?'':z.todayUp?`<button type="button" class="pill done-w" data-undo="${esc(z.todayUp.id)}">${ic('check',16,'#2E3270',2.4)}${z.todayUp.data.status==='일어남'?'오늘 일어남':'오늘 확인함'}</button>`:`<button type="button" class="pill" data-up="${esc(z.id)}" data-st="지켜짐">오늘도 지켜졌어요</button>`}</div>
+  <div class="row"><span class="small muted">${[z.data.probability!=null?`예상 ${z.data.probability}%`:'',z.lastHit?`최근 일어난 날 ${esc(fmtDay(outcomeDay(z.lastHit)))}`:''].filter(Boolean).join(' · ')}</span><span>${z.close?'':`<button type="button" class="link" data-up="${esc(z.id)}" data-st="일어남">일어났어요</button> · `}<button type="button" class="link" data-delh="${esc(z.id)}">삭제</button></span></div>
+  ${researchMeta(z)}${closeBlock(z)}
+  ${z.checks.length?`<details><summary class="small muted" style="cursor:pointer;min-height:32px">확인 기록 ${z.checks.length}개</summary>${z.checks.map(u=>`<div class="row"><span class="small">${esc(outcomeDay(u))} · ${esc(u.data.status)}</span><button type="button" class="link" data-undo="${esc(u.id)}">취소</button></div>`).join('')}</details>`:''}
   ${feelBlock(z)}
   ${entrustBlock(z)}
   ${z.en||S.entFor===z.id?'':`<div style="text-align:right"><button type="button" class="link" data-ent="${esc(z.id)}">하나님께 맡기기</button></div>`}</div></article>`;
@@ -668,12 +696,21 @@ function viewWish(){
  const group=(list,title,icon,col)=>`<section class="group"><h2>${ic(icon,18,col,2.2)}${title}<span class="muted" style="font-weight:400;font-size:14px">${list.length}개</span></h2>${list.length?list.map(card).join(''):'<p class="empty">아직 없어요.</p>'}</section>`;
  return `<div style="display:flex;flex-direction:column;gap:8px">
  <div class="seg" role="group" aria-label="소원 종류: 소망 또는 우려"><button type="button" data-kind="소망" aria-pressed="${isH}">소망</button><button type="button" data-kind="우려" aria-pressed="${!isH}">우려</button></div>
+ <div class="addrow"><label for="wText" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">새 ${S.hopeKind}</label>
+ <input type="text" id="wText" maxlength="200" value="${esc(S.draft)}" placeholder="${isH?'예: 원하는 곳으로 이직·취업하기':'예: 중요한 업무·면접에서 크게 실수하는 일'}"></div>
  <div class="card" style="gap:2px;padding:12px 16px">
  <div class="row"><label for="wProb" class="f">${isH?'이루어질 것 같은 확률':'일어날 것 같은 확률'}</label><span class="num" id="probV" style="font-size:24px;font-weight:700">${S.prob}%</span></div>
  <input type="range" class="${isH?'r-ph':'r-pw'}" id="wProb" min="0" max="100" step="5" value="${S.prob}" aria-valuetext="${S.prob}퍼센트">
  <div class="ends small muted" style="font-weight:400"><span>0% 거의 없음</span><span>50%</span><span>100% 확실</span></div></div>
- <div class="addrow"><label for="wText" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">새 ${S.hopeKind}</label>
- <input type="text" id="wText" maxlength="200" value="${esc(S.draft)}" placeholder="${isH?'예: 원하는 곳으로 이직·취업하기':'예: 중요한 업무·면접에서 크게 실수하는 일'}"></div>
+ <div class="card" style="gap:6px;padding:12px 16px">
+ <div class="row"><label for="wIntensity" class="f">${isH?'이 소망이 필요한 정도':'이 일이 일어날까 두려운 정도'}</label><span class="num" id="intV" style="font-size:24px;font-weight:700">${(isH?S.need:S.fear)==null?'미선택':(isH?S.need:S.fear)+'/100'}</span></div>
+ <input type="range" class="${isH?'r-ph':'r-pw'}" id="wIntensity" min="0" max="100" step="5" value="${(isH?S.need:S.fear)??50}" aria-valuetext="${(isH?S.need:S.fear)==null?'미선택':(isH?S.need:S.fear)+'점'}">
+ <div class="ends small muted" style="font-weight:400"><span>${isH?'0 단순한 바람':'0 두려움 없음'}</span><span>50</span><span>${isH?'100 절실한 필요':'100 매우 두려움'}</span></div>
+ <p class="small muted" style="margin:0">확률이 아닌 현재 느끼는 정도예요. 슬라이더를 선택해 주세요.</p>
+ </div>
+ <div class="card" style="gap:6px;padding:12px 16px"><label class="f" for="wPeriod">${isH?'실현 예상 기간':'발생 예상 기간'}</label>
+ <select id="wPeriod" style="font:inherit;color:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff"><option value=""${S.period==null?' selected':''}>기간 미정</option>${PERIOD_OPTS.map(n=>`<option value="${n}"${S.period===n?' selected':''}>${periodLabel(n)}</option>`).join('')}</select>
+ <p class="small muted" style="margin:0">${S.period==null?'기간을 정하면 같은 기간의 예상 확률과 실제 결과를 비교할 수 있어요.':S.period===-1?'마감일 없이 지켜봐요. 이루어지거나 일어난 날을 기록할 수 있어요.':esc(fmtDay(addDays(todayKey(),S.period)))+'까지 지켜봐요. 그 날이 지난 뒤 결과를 확인할 수 있어요.'}</p></div>
  <div class="card" style="gap:6px;padding:12px 16px">
  <p class="small" style="margin:0;font-weight:500">미리 상상해 보기 <span class="muted" style="font-weight:400">· 선택</span></p>
  <p class="small muted" style="margin:0">그 일이 ${isH?'이루어진':'일어난'} 날과 ${isH?'이루어지지 않은':'일어나지 않은'} 날을 각각 떠올려 보고, 그때 내 마음을 적어 보세요.</p>
@@ -687,15 +724,23 @@ function viewWish(){
  ${group(W,'우려 · 일어나지 않길 바라는 것','shield','#2E3270')}`;
 }
 function bindWish(){
- document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{S.hopeKind=b.dataset.kind;render(true);});
+ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{if(S.hopeKind!==b.dataset.kind){S.hopeKind=b.dataset.kind;render(true);}});
  $('#wText').oninput=e=>S.draft=e.target.value;
  $('#fYes').oninput=e=>S.feelYes=e.target.value;$('#fNo').oninput=e=>S.feelNo=e.target.value;
- $('#wProb').oninput=e=>{S.prob=Number(e.target.value);$('#probV').textContent=S.prob+'%';e.target.setAttribute('aria-valuetext',S.prob+'퍼센트');};
- const add=async()=>{const t=S.draft.trim();if(!t){toast('내용을 적어 주세요.',true);return;}const o=await save('hope','hope',{kind:S.hopeKind,title:t,probability:S.prob,feelYes:S.feelYes.trim(),feelNo:S.feelNo.trim()});if(o){S.draft='';S.feelYes='';S.feelNo='';S.prob=50;toast(S.hopeKind==='소망'?'소망을 추가했어요':'우려를 추가했어요');render();}};
+ $('#wProb').oninput=e=>{S.prob=Number(e.target.value);S.probSet=true;$('#probV').textContent=S.prob+'%';e.target.setAttribute('aria-valuetext',S.prob+'퍼센트');};
+ const intensity=e=>{const v=Number(e.target.value);if(S.hopeKind==='소망')S.need=v;else S.fear=v;$('#intV').textContent=v+'/100';e.target.setAttribute('aria-valuetext',v+'점');};
+ $('#wIntensity').oninput=intensity;$('#wIntensity').onchange=intensity;$('#wIntensity').onclick=intensity;$('#wIntensity').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();intensity(e);}};
+ $('#wPeriod').onchange=e=>{S.period=e.target.value===''?null:Number(e.target.value);render(true);};
+ const add=async()=>{const t=S.draft.trim();if(!t){toast('내용을 적어 주세요.',true);return;}const isH=S.hopeKind==='소망';if((isH?S.need:S.fear)==null){toast(isH?'소망이 필요한 정도를 선택해 주세요.':'두려운 정도를 선택해 주세요.',true);$('#wIntensity').focus();return;}
+ const o=await save('hope','hope',{kind:S.hopeKind,title:t,probability:S.prob,probSet:S.probSet,necessity:isH?S.need:null,fear:isH?null:S.fear,periodDays:S.period,feelYes:S.feelYes.trim(),feelNo:S.feelNo.trim()});if(o){S.draft='';S.feelYes='';S.feelNo='';S.prob=50;S.probSet=false;S.need=null;S.fear=null;S.period=null;toast(isH?'소망을 추가했어요':'우려를 추가했어요');render();}};
  $('#addWish').onclick=add;$('#wText').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add();};
  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=async()=>{
-  const st=b.dataset.st;if(st==='일어남'&&!await ask('우려했던 일이 일어났나요? 지켜진 날은 오늘부터 다시 셉니다.','일어났어요'))return;
-  const o=await save('up-'+b.dataset.up+'-'+st,'hopeUpdate',{link:b.dataset.up,status:st});if(o){toast(st==='이루어짐'?'이루어진 소망으로 기록했어요':st==='지켜짐'?'오늘도 지켜졌어요':'기록했어요');render();}});
+  const st=b.dataset.st,h=hopes().find(z=>z.id===b.dataset.up);if(!h)return;
+  let eventDay=null;if(st!=='지켜짐'){eventDay=await askEventDay(h,st);if(!eventDay)return;}
+  const o=await save('up-'+b.dataset.up+'-'+st,'hopeUpdate',{link:b.dataset.up,status:st,eventDay});if(o){toast(st==='이루어짐'?'이루어진 소망으로 기록했어요':st==='지켜짐'?'오늘도 지켜졌어요':'기록했어요');render();}});
+ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=async()=>{const h=hopes().find(z=>z.id===b.dataset.close),st=b.dataset.closeSt;if(!h)return;
+ const msg=st==='철회'?'이 소원의 관찰을 중단할까요? 미실현·미발생으로 확정하지 않고 지금까지의 기록을 보존합니다.':h.data.kind==='소망'?'예상 기간까지 소망이 이루어지지 않았고, 누락한 결과도 없는지 확인해 주세요.':'예상 기간까지 발생한 일이 모두 기록되었나요? 누락된 발생 기록이 없는 경우에만 종료하세요.';
+ if(!await ask(msg,st==='철회'?'관찰 중단':'확인하고 종료'))return;const o=await save('close-'+h.id,'hopeUpdate',{link:h.id,status:st});if(o){toast('관찰 기록을 보존했어요');render();}});
  document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=async()=>{if(await ask('이 표시를 취소할까요?','취소하기')&&await remove(b.dataset.undo)){toast('취소했어요');render();}});
  document.querySelectorAll('[data-delh]').forEach(b=>b.onclick=async()=>{if(await ask('이 소원과 그동안의 확인 기록, 맡긴 기록을 모두 삭제할까요? 되돌릴 수 없습니다.','삭제')&&await remove(b.dataset.delh)){toast('삭제했어요');render();}});
  document.querySelectorAll('[data-ent]').forEach(b=>b.onclick=()=>{S.entFor=b.dataset.ent;S.ent={hold:'',can:'',cannot:'',give:'',needs:new Set()};render(true);setTimeout(()=>{const g=$('#enGive');if(g)g.scrollIntoView({block:'center'});},0);});
@@ -766,14 +811,14 @@ function viewStats(){
  const all=hopes(),H=all.filter(z=>z.data.kind==='소망'),W=all.filter(z=>z.data.kind==='우려'),maxD=Math.max(30,...H.map(z=>z.days));
  const wishCard=`<section class="card" style="gap:12px"><h2>소원</h2>
  <div class="row" style="font-size:14px;font-weight:500"><span>소망 · 현실화</span><span class="muted" style="font-weight:400">${H.filter(z=>z.done).length} / ${H.length} 이루어짐</span></div>
- ${H.length?H.slice(0,6).map(z=>`<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(z.data.title)}</span><span class="muted" style="flex:none">${z.done?(z.days?z.days+'일 만에 이루어짐':'등록한 날 이루어짐'):(z.days?z.days+'일째 기다림':'오늘 등록')}</span></div><div class="bar"><i style="width:${Math.max(4,Math.min(100,z.days/maxD*100))}%;background:${z.done?'#E8A93B':'#9AA3B5'}"></i></div></div>`).join(''):'<p class="empty" style="padding:0">등록한 소망이 없어요.</p>'}
- ${calib(H,W)}
+ ${H.length?H.slice(0,6).map(z=>`<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:14px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(z.data.title)}</span><span class="muted" style="flex:none">${z.done?(z.days?z.days+'일 만에 이루어짐':'등록한 날 이루어짐'):(z.close?z.days+(z.close.data.status==='철회'?'일 관찰 · 철회':'일 관찰 종료'):z.days?z.days+'일째 기다림':'오늘 등록')}</span></div><div class="bar"><i style="width:${Math.max(4,Math.min(100,z.days/maxD*100))}%;background:${z.done?'#E8A93B':'#9AA3B5'}"></i></div></div>`).join(''):'<p class="empty" style="padding:0">등록한 소망이 없어요.</p>'}
+ ${calib(H,W)}${researchStats(H,W)}
  <div style="margin-top:4px;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px">
  <span class="ic" style="flex:none;width:40px;height:40px;border-radius:12px;background:#E9EAF7;display:flex;align-items:center;justify-content:center">${ic('shield',20,'#2E3270',2)}</span>
  <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:500">우려 · 지켜진 날</span><span class="small muted">등록 ${W.length}개 · 일어난 일 ${W.reduce((s,z)=>s+z.hits,0)}건</span></div>
  <span class="num" style="font-size:22px">${W.reduce((s,z)=>s+z.kept,0)}일</span></div></section>`;
  const tools=`<section class="card" style="gap:8px"><h2>체험판 안내</h2>
- <p class="small muted" style="margin:0">지금 보이는 숫자는 기능을 보여 주려고 가상으로 만든 예시 데이터로 계산한 값이며, 실제 연구 결과가 아닙니다. 실제 앱에서는 각자의 Google Drive 개인 파일에 기록되고, 관리자는 볼 수 없습니다.</p>
+ <p class="small muted" style="margin:0">지금 보이는 숫자는 기능을 보여 주려고 가상으로 만든 예시 데이터로 계산한 값이며, 실제 기록이 아닙니다. 실제 앱에서는 각자의 Google Drive 개인 파일에 기록되고, 관리자는 볼 수 없습니다.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill" id="clearDemo">예시 데이터 지우고 처음부터</button><button type="button" class="pill" id="refillDemo">예시 데이터 다시 넣기</button></div></section>`;
  const first=[...Object.keys(M),...Object.keys(L)].sort()[0],span=first?dayDiff(first,t)+1:0,nAll=new Set([...Object.keys(M),...Object.keys(L)]).size;
  return `<p style="margin:0;font-size:13px;color:var(--muted)">${span?`처음 기록한 날부터 ${span}일 중 ${nAll}일 기록 · 최근 14일 중 마음 ${nM}일 · 정렬 ${nL}일`:''}</p>${chart}${table}${viewFlow(M,L)}${viewInner(L)}${tags}${recCard}${respCard}${wishCard}${wishFlow(M,L)}
@@ -861,12 +906,14 @@ function wishFlow(M,L){
  const win=(a,b,map)=>{const v=Object.keys(map).filter(d=>d>=a&&d<=b).map(d=>map[d]);return v.length>=3?avg(v):null;};
  const g={done:[],wait:[],hit:[],kept:[],pre:[]};
  ofType('hope').forEach(h=>{const s=dayKey(h.at),u=ups.filter(z=>z.data.link===h.id);
-  if(h.data.kind==='소망'){const d=u.find(z=>z.data.status==='이루어짐'),e=d?dayKey(d.at):t,row={m:win(s,e,M),l:win(s,e,L)};
+  const closed=u.find(z=>['관찰 종료','철회'].includes(z.data.status));
+  if(h.data.kind==='소망'){const d=u.find(z=>z.data.status==='이루어짐'),e=d?outcomeDay(d):closed?dayKey(closed.at):t,row={m:win(s,e,M),l:win(s,e,L)};
+   if(!d&&closed)return;
    if(row.m!=null)(d?g.done:g.wait).push(row);
    if(d){const p=win(addDays(e,-7),addDays(e,-1),M);if(p!=null)g.pre.push(p);}}
   else{const hits=u.filter(z=>z.data.status==='일어남');
-   if(hits.length)hits.forEach(z=>{const e=dayKey(z.at),row={m:win(addDays(e,-7),addDays(e,-1),M),l:win(addDays(e,-7),addDays(e,-1),L)};if(row.m!=null)g.hit.push(row);});
-   else{const row={m:win(s,t,M),l:win(s,t,L)};if(row.m!=null)g.kept.push(row);}}});
+   if(hits.length)hits.forEach(z=>{const e=outcomeDay(z),row={m:win(addDays(e,-7),addDays(e,-1),M),l:win(addDays(e,-7),addDays(e,-1),L)};if(row.m!=null)g.hit.push(row);});
+   else{const end=closed?dayKey(closed.at):t,row={m:win(s,end,M),l:win(s,end,L)};if(row.m!=null)g.kept.push(row);}}});
  const cell=(arr,k)=>arr.length>=WISH_MIN?sgn1(avg(arr.map(x=>x[k]).filter(x=>x!=null))):'—';
  const row=(name,note,arr)=>`<div class="grid4" style="grid-template-columns:1.9fr .6fr .75fr .75fr"><span>${name}<br><span class="small muted">${note}</span></span><span class="r muted">${arr.length}개</span><span class="r num">${cell(arr,'m')}</span><span class="r num">${cell(arr,'l')}</span></div>`;
  const cmp=(a,b,an,bn)=>{if(a.length<WISH_MIN||b.length<WISH_MIN)return'';const x=avg(a.map(z=>z.m)),y=avg(b.map(z=>z.m)),d=x-y;
@@ -880,12 +927,24 @@ function wishFlow(M,L){
  ${lines.length?`<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${lines.join('')}</ul>`:`<p class="empty" style="padding:0">각 묶음에 소원이 ${WISH_MIN}개 이상 모이면 비교 결과가 나타나요.</p>`}
  <p class="small muted" style="margin:0">평균은 묶음마다 ${WISH_MIN}개 이상일 때만 표시합니다. 기간의 길이와 시기가 달라 단순 비교이며, 인과가 아닙니다.</p></section>`;
 }
+function fixedOutcome(z){
+ if(!z.deadline||z.data.probability==null)return null;
+ const hit=z.done||z.firstHit;
+ if(hit)return outcomeDay(hit)<=z.deadline?1:0;
+ if(z.close&&z.close.data.status==='관찰 종료'&&dayKey(z.close.at)>z.deadline)return 0;
+ return null;
+}
+function researchStats(H,W){
+ const block=(arr,isH)=>{const V=isH?'실현':'발생',key=isH?'necessity':'fear',valid=arr.filter(z=>Number.isInteger(z.data[key])),timed=valid.filter(z=>z.deadline&&z.data.probability!=null),done=timed.filter(z=>fixedOutcome(z)!=null),yes=done.filter(z=>fixedOutcome(z)===1),no=done.length-yes.length,hitDays=valid.map(z=>{const hit=z.done||z.firstHit;return hit?dayDiff(dayKey(z.at),outcomeDay(hit)):null;}).filter(v=>v!=null);
+ return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:500">${isH?'소망 · 필요성':'우려 · 두려움'}</span><span class="small">점수 기록 ${valid.length}개${valid.length?' · 평균 '+avg(valid.map(z=>z.data[key])).toFixed(1)+'/100':''} · 기간 지정 ${timed.length}개</span><span class="small">기간 안에 ${V} ${yes.length}개 · ${isH?'실현되지 않음':'일어나지 않음'} 확인 ${no}개 · 아직 모름 ${timed.length-done.length}개</span>${done.length?`<span class="small">결과가 확인된 소원 · 예상 평균 ${avg(done.map(z=>z.data.probability)).toFixed(1)}% · 실제 ${V} 비율 ${(100*yes.length/done.length).toFixed(1)}%</span>`:''}${hitDays.length?`<span class="small">${isH?'실현된 소망의 등록~실현':'일어난 우려의 등록~처음 일어난 날'} 평균 ${avg(hitDays).toFixed(1)}일 (${hitDays.length}개)</span>`:''}</div>`;};
+ return `<div style="background:var(--mist);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;font-size:14px"><span style="font-weight:500">현실화 템포 · 예상 기간 안의 결과</span>${block(H,true)}${block(W,false)}<span class="small muted">예상 기간을 정한 소원만 셉니다(기간 미정·1년 이상은 제외). 실제 날짜가 기록되었거나 '관찰 종료'를 확인한 소원만 결과로 보고, 관찰 중단이나 기록이 없는 소원은 실현되지 않음·일어나지 않음으로 보지 않아요. 서로 다른 기간을 합친 참고 수치이고, 평균 일수는 실제로 이루어지거나 일어난 소원만으로 낸 값입니다. 두려움이 일을 일으킨다는 뜻이 아닙니다.</span></div>`;
+}
 function calib(H,W){
  const h=H.filter(z=>z.data.probability!=null),w=W.filter(z=>z.data.probability!=null);if(!h.length&&!w.length)return'';
  const pct=x=>Math.round(x)+'%',few=h.length+w.length<10;
  return `<div style="background:var(--mist);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:14px">
  <span style="font-weight:500">예상 확률과 실제</span>
- ${h.length?`<span>소망 · 예상 평균 <b class="num">${pct(avg(h.map(z=>z.data.probability)))}</b> → 지금까지 이루어짐 <b class="num">${pct(100*h.filter(z=>z.done).length/h.length)}</b> <span class="muted">(${h.length}개 중 ${h.filter(z=>z.done).length}개, 진행 중 ${h.filter(z=>!z.done).length}개)</span></span>`:''}
+ ${h.length?`<span>소망 · 예상 평균 <b class="num">${pct(avg(h.map(z=>z.data.probability)))}</b> → 지금까지 이루어짐 <b class="num">${pct(100*h.filter(z=>z.done).length/h.length)}</b> <span class="muted">(${h.length}개 중 ${h.filter(z=>z.done).length}개, 진행 중 ${h.filter(z=>!z.done&&!z.close).length}개, 종료·철회 ${h.filter(z=>z.close).length}개)</span></span>`:''}
  ${w.length?`<span>우려 · 예상 평균 <b class="num">${pct(avg(w.map(z=>z.data.probability)))}</b> → 실제로 일어남 <b class="num">${pct(100*w.filter(z=>z.hits>0).length/w.length)}</b> <span class="muted">(${w.length}개 중 ${w.filter(z=>z.hits>0).length}개)</span></span>`:''}
  <span class="small muted">진행 중인 소원이 있으면 실제 비율은 계속 바뀝니다.${few?' 개수가 적어 참고용입니다.':''}</span></div>`;
 }
@@ -966,10 +1025,13 @@ function seedDemo(){
   const tags=[];const pick=a=>tags.push(a[Math.floor(R()*a.length)]);if(mind[i]>=1){pick(L);if(R()<.5)pick(L);}else if(mind[i]<=-1){pick(D);if(R()<.4)pick(L);}else pick(R()<.6?L:D);
   mk('d'+i,'diary',ago,{tags:[...new Set(tags)],text:''},1);}
  mk('d-ex','diary',1,{tags:['사랑','감사'],text:'(예시) 회의에 동료가 늦게 와서 화가 났지만, 사정을 듣고 먼저 웃으며 넘겼다.'});
- [['(예시) 오래 연락이 끊긴 친구와 화해하기',30,70,40],['(예시) 맡은 프로젝트 무사히 마치기',70,60,35],['(예시) 원하는 곳으로 이직하기',50,45,20],['(예시) 가족 모두 건강하게 한 해 보내기',80,40,0],['(예시) 연말 평가에서 좋은 결과 받기',50,25,0],['(예시) 자격증 시험 합격하기',40,20,0]]
-  .forEach(([title,p,a,b],i)=>{mk('h'+i,'hope',a,{kind:'소망',title,probability:p,...(i<2?{feelYes:['(예시) 오래 막혀 있던 마음이 풀리고, 고맙다는 말이 먼저 나올 것 같다','(예시) 홀가분하고, 함께한 팀원들에게 공을 돌리고 싶다'][i],feelNo:['(예시) 서운하겠지만, 먼저 손 내민 것만으로도 후회는 없을 것 같다','(예시) 아쉽겠지만, 다음 일을 맡을 힘은 남아 있을 것 같다'][i]}:{})});if(b)mk('hu'+i,'hopeUpdate',b,{link:'h'+i,status:'이루어짐'});});
- [['(예시) 발표 날 긴장해서 말을 잇지 못하는 일',40,30,[]],['(예시) 마감 주간에 몸살이 나는 일',30,50,[33]],['(예시) 휴대폰을 잃어버리는 일',10,45,[]],['(예시) 늦잠을 자서 중요한 회의에 늦는 일',30,60,[52,18]]]
-  .forEach(([title,p,a,hits],i)=>{mk('w'+i,'hope',a,{kind:'우려',title,probability:p,...(i===0?{feelYes:'(예시) 얼굴이 화끈거리고 한동안 자책할 것 같다',feelNo:'(예시) 안도하면서, 괜히 밤새 걱정했다 싶을 것 같다'}:{})});for(let k=a-1;k>=1;k--){if(hits.includes(k))mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'일어남'});else if(R()<.7)mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'지켜짐'});}});
+ const K=ago=>new Date(t-ago*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+ [['(예시) 오래 연락이 끊긴 친구와 화해하기',30,70,40,90,30],['(예시) 맡은 프로젝트 무사히 마치기',70,60,35,80,30],['(예시) 원하는 곳으로 이직하기',50,45,20,85,15],['(예시) 가족 모두 건강하게 한 해 보내기',80,40,0,95,365],['(예시) 연말 평가에서 좋은 결과 받기',50,25,0,60,15],['(예시) 자격증 시험 합격하기',40,20,0,70,90]]
+  .forEach(([title,p,a,b,nd,pd],i)=>{mk('h'+i,'hope',a,{kind:'소망',title,probability:p,probSet:true,necessity:nd,fear:null,periodDays:pd,...(i<2?{feelYes:['(예시) 오래 막혀 있던 마음이 풀리고, 고맙다는 말이 먼저 나올 것 같다','(예시) 홀가분하고, 함께한 팀원들에게 공을 돌리고 싶다'][i],feelNo:['(예시) 서운하겠지만, 먼저 손 내민 것만으로도 후회는 없을 것 같다','(예시) 아쉽겠지만, 다음 일을 맡을 힘은 남아 있을 것 같다'][i]}:{})});if(b)mk('hu'+i,'hopeUpdate',b,{link:'h'+i,status:'이루어짐',eventDay:K(b)});});
+ mk('hc4','hopeUpdate',0,{link:'h4',status:'관찰 종료'});
+ [['(예시) 발표 날 긴장해서 말을 잇지 못하는 일',40,30,[],70,30],['(예시) 마감 주간에 몸살이 나는 일',30,50,[33],50,15],['(예시) 휴대폰을 잃어버리는 일',10,45,[],40,30],['(예시) 늦잠을 자서 중요한 회의에 늦는 일',30,60,[52,18],60,30]]
+  .forEach(([title,p,a,hits,fr,pd],i)=>{mk('w'+i,'hope',a,{kind:'우려',title,probability:p,probSet:true,necessity:null,fear:fr,periodDays:pd,...(i===0?{feelYes:'(예시) 얼굴이 화끈거리고 한동안 자책할 것 같다',feelNo:'(예시) 안도하면서, 괜히 밤새 걱정했다 싶을 것 같다'}:{})});for(let k=a-1;k>=1;k--){if(hits.includes(k))mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'일어남',eventDay:K(k)});else if(R()<.7)mk('wu'+i+'-'+k,'hopeUpdate',k,{link:'w'+i,status:'지켜짐',eventDay:K(k)});}});
+ mk('wc2','hopeUpdate',0,{link:'w2',status:'관찰 종료'});
  {const kd=ago=>new Date(t-ago*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),fd=i=>new Date(mockDB.find(z=>z.id==='f'+i).at).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
   mk('rl1','response',1,{day:kd(1),side:'맞아떨어짐',scene:'(예시) 비가 오기 직전에 버스가 바로 왔다.',choices:['놀라웠다','감사했다'],text:''},0.3);
   mk('rs1','response',30,{day:fd(60),side:'어긋남',scene:'(예시) 몇 주 준비한 발표가 하루 전에 취소되었다.',choices:['아직 받아들이기 어렵다','하나님께 불평했다'],text:'(예시) 억울해서 기도하며 따져 물었다.'},0.5);
